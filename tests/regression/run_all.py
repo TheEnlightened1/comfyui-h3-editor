@@ -4,7 +4,7 @@
 
 regression  tests/regression (goldens, invariants, negative controls)
 upstream    tests/ as the repository documents it
-frontend    node --test tests/editor.test.mjs
+frontend    node --test tests/editor.test.mjs, and tests/regression/*.test.mjs for what this fork adds
 
 Exit code 0 only when all three ran and passed. When ffmpeg is not on PATH, the copy packaged in
 imageio-ffmpeg is put there for the run. Skipped tests are counted and shown: they are not passes.
@@ -57,7 +57,8 @@ def node_suite(env):
     node = shutil.which("node")
     if not node:
         return 1, "node is not on PATH", {"seconds": 0, "ran": 0, "failures": 0, "errors": 1, "skipped": 0}
-    code, output, seconds = run([node, "--test", "--test-reporter=tap", "tests/editor.test.mjs"], env)
+    added = sorted(p.relative_to(ROOT).as_posix() for p in (ROOT / "tests" / "regression").glob("*.test.mjs"))
+    code, output, seconds = run([node, "--test", "--test-reporter=tap", "tests/editor.test.mjs"] + added, env)
     counts = {name: int(value) for name, value in re.findall(r"^# (tests|pass|fail|skipped) (\d+)", output, re.M)}
     return code, output, {"seconds": seconds, "ran": counts.get("tests", 0), "failures": counts.get("fail", 0),
                           "errors": 0, "skipped": counts.get("skipped", 0)}

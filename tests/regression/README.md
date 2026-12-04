@@ -33,6 +33,9 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `test_negative_control.py` | Proof that deliberate differences are caught, and that capture refuses by default |
 | `test_fixtures.py` | Fixtures complete, unedited, captured from the baseline |
 | `capture.py` | The only writer of fixtures |
+| `test_reference_video_acceptance.py` | Phase 2's acceptance tests for independent reference videos, run since Phase 3 |
+| `test_reference_videos.py` | Narrow tests of reference videos: prompt, numbering, other renders, takes, archives, refusals |
+| `reference_videos.test.mjs` | The editor's reference video logic, run by `run_all.py` with the frontend tests |
 | `future/` | Acceptance tests for features that do not exist yet. Not run by discovery |
 
 ## What is normalised

@@ -1,19 +1,13 @@
 """Acceptance tests for independent reference videos, increment B1: no reference audio (Phase 1B document 02).
-NOT IMPLEMENTED at the baseline: these are expected to fail until the feature exists, except the few that
-state what must not change. Normal test discovery does not pick this file up. Written against the
-specification's field and node names; nothing has ever run them against an implementation.
-
-    python -m unittest discover -s tests/regression/future -p "accept_reference_videos.py" -v
+Written in Phase 2 against the specification's field and node names, before the feature existed, and kept in
+future/ until Phase 3 implemented it. The tests are as Phase 2 wrote them; only this text and the path set-up
+changed when the file moved into normal discovery.
 """
 
 import copy
 import os
-import pathlib
-import sys
 import tempfile
 import unittest
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from harness import P, deterministic_ids  # noqa: E402
 import archive  # noqa: E402
