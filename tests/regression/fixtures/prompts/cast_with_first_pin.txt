@@ -1,0 +1,24 @@
+subject_definitions:
+<Picture 1> is the first frame of [Shot 1].
+<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 2> and <Picture 3>.
+<Subject 2> is a tall man with a grey beard and a yellow raincoat in <Picture 4>.
+<Subject 3> is a stone fishing harbour at dusk with red mooring posts in <Picture 5>, <Picture 6> and <Picture 7>.
+
+summary:
+[keyframe completion + reference generation] <Subject 1> walks beside <Subject 2> along <Subject 3> and stops at a mooring post.
+
+retention_analysis:
+<Picture 1> ([Shot 1] first frame): fully_preserved - the shot begins exactly on this frame.
+<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+<Subject 3> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] The shot begins from <Picture 1>. <Subject 1> walks beside <Subject 2> along <Subject 3> and stops at a mooring post. A slow tracking shot at chest height.
+
+overall_soundscape:
+Gulls and water slapping against stone.
+
+non_diegetic_music:
+N/A

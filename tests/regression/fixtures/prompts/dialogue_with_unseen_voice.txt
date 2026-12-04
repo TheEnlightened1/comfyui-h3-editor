@@ -1,0 +1,18 @@
+subject_definitions:
+<Audio 1> is the voice-timbre reference for an older man with a low gravelly voice (S1).
+
+summary:
+[audio reference] A keeper walks to the window and looks out at the sea.
+
+retention_analysis:
+<Audio 1>: reference - the target speaker follows <Audio 1>'s voice timbre and delivery without copying the original signal.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] A keeper walks to the window and looks out at the sea. A slow tracking shot at chest height. An older man with a low gravelly voice (S1), off-screen, using the voice timbre referenced from <Audio 1>, says: <d>[English] Nobody came back that night.</d>
+
+overall_soundscape:
+Gulls and water slapping against stone.
+
+non_diegetic_music:
+N/A

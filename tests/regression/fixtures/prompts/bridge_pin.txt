@@ -1,0 +1,24 @@
+subject_definitions:
+<Picture 1> is the last frame of [Shot 1].
+<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 2> and <Picture 3>.
+<Subject 2> is a tall man with a grey beard and a yellow raincoat in <Picture 4>.
+<Subject 3> is a stone fishing harbour at dusk with red mooring posts in <Picture 5>, <Picture 6> and <Picture 7>.
+
+summary:
+[keyframe completion + reference generation] One continuous move across the quay.
+
+retention_analysis:
+<Picture 1> ([Shot 1] last frame): fully_preserved - the shot ends exactly on this frame.
+<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+<Subject 2> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+<Subject 3> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] <Subject 1> and <Subject 2> and <Subject 3> appear in the shot. One continuous move across the quay. The shot ends on <Picture 1>.
+
+overall_soundscape:
+Quiet natural ambience fits the scene and continues throughout.
+
+non_diegetic_music:
+N/A

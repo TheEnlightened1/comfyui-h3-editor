@@ -1,0 +1,1141 @@
+{
+ "description": "Edit with prompt: the existing use of <Video 1>, on a draft, a final and a finish of the edit draft.",
+ "renders": {
+  "draft": {
+   "graph": {
+    "1": {
+     "class_type": "H3HyperFlowLoader",
+     "inputs": {
+      "unet_name": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+      "weights_in": "auto"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "start",
+      "audio_feather": 8,
+      "audio_hold": "off",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "height": 640,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.\n<Picture 1> is the replacement first frame. Carry its visual changes through the shot.\nMake the coat red.",
+      "ref_image_size": "match",
+      "ref_videos.ref_video_0": [
+       "213",
+       0
+      ],
+      "start_image": [
+       "40",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "off",
+      "width": 352
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "euler"
+     }
+    },
+    "12": {
+     "class_type": "H3HyperFlowSigmas",
+     "inputs": {
+      "model": [
+       "5",
+       0
+      ],
+      "steps": 4
+     }
+    },
+    "13": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "10",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "10",
+       1
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "12",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "16",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000001_t00000003",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "20": {
+     "class_type": "H3SaveHold",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000001_t00000003.hold.safetensors",
+      "latent": [
+       "15",
+       0
+      ],
+      "partial": true
+     }
+    },
+    "213": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/footage.mp4",
+      "first": 20,
+      "last": 96,
+      "reference_only": true
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "40": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/edit_first.png"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "1",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000001",
+    "edit": {
+     "file": "footage.mp4",
+     "first": {
+      "file": "edit_first.png",
+      "subfolder": "h3take_projects/golden/assets"
+     },
+     "frames": 124,
+     "in": 20,
+     "out": 96,
+     "prompt": "Make the coat red.",
+     "subfolder": "h3take_projects/golden/clips",
+     "take": "f1"
+    },
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "profile": "hyperflow",
+     "profile_title": "HyperFlow H3 Flash",
+     "sample_size": [
+      352,
+      640
+     ],
+     "sampler": "euler",
+     "scheduler": "hyperflow",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 4,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "quality": "draft",
+    "saved": {
+     "action": "",
+     "camera": "",
+     "cast": null,
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 5.167,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "size": [
+     544,
+     960
+    ],
+    "take": "t00000003"
+   }
+  },
+  "final": {
+   "graph": {
+    "1": {
+     "class_type": "H3HyperFlowLoader",
+     "inputs": {
+      "unet_name": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+      "weights_in": "auto"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "start",
+      "audio_feather": 8,
+      "audio_hold": "off",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "height": 1344,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.\n<Picture 1> is the replacement first frame. Carry its visual changes through the shot.\nMake the coat red.",
+      "ref_image_size": "match",
+      "ref_videos.ref_video_0": [
+       "213",
+       0
+      ],
+      "start_image": [
+       "40",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "off",
+      "width": 768
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "euler"
+     }
+    },
+    "12": {
+     "class_type": "H3HyperFlowSigmas",
+     "inputs": {
+      "model": [
+       "5",
+       0
+      ],
+      "steps": 6
+     }
+    },
+    "13": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "10",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "10",
+       1
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "12",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "91",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000001_t00000004",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "213": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/footage.mp4",
+      "first": 20,
+      "last": 96,
+      "reference_only": true
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "40": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/edit_first.png"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "95",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "80": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "start",
+      "audio_feather": 8,
+      "audio_hold": "off",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "height": 1920,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.\n<Picture 1> is the replacement first frame. Carry its visual changes through the shot.\nMake the coat red.",
+      "ref_image_size": "match",
+      "ref_videos.ref_video_0": [
+       "213",
+       0
+      ],
+      "start_image": [
+       "40",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "off",
+      "width": 1088
+     }
+    },
+    "81": {
+     "class_type": "LatentUpscaleModelLoader",
+     "inputs": {
+      "model_name": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
+     }
+    },
+    "82": {
+     "class_type": "MiniMaxH3LatentUpscaleWithModel",
+     "inputs": {
+      "height": 1920,
+      "model": [
+       "81",
+       0
+      ],
+      "samples": [
+       "15",
+       0
+      ],
+      "width": 1088
+     }
+    },
+    "83": {
+     "class_type": "H3RefineLatent",
+     "inputs": {
+      "take": [
+       "80",
+       1
+      ],
+      "upscaled": [
+       "82",
+       0
+      ]
+     }
+    },
+    "87": {
+     "class_type": "SplitSigmas",
+     "inputs": {
+      "sigmas": [
+       "12",
+       0
+      ],
+      "step": 3
+     }
+    },
+    "88": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "80",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    },
+    "90": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "88",
+       0
+      ],
+      "latent_image": [
+       "83",
+       0
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "87",
+       1
+      ]
+     }
+    },
+    "91": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "90",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "95": {
+     "class_type": "H3Lora",
+     "inputs": {
+      "lora_name": "MMH3-Realism-V2.safetensors",
+      "model": [
+       "1",
+       0
+      ],
+      "start_sigma": 0.93,
+      "strength": 1.2
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000001",
+    "edit": {
+     "file": "footage.mp4",
+     "first": {
+      "file": "edit_first.png",
+      "subfolder": "h3take_projects/golden/assets"
+     },
+     "frames": 124,
+     "in": 20,
+     "out": 96,
+     "prompt": "Make the coat red.",
+     "subfolder": "h3take_projects/golden/clips",
+     "take": "f1"
+    },
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "lora": "MMH3-Realism-V2.safetensors",
+     "lora_strength": 1.2,
+     "profile": "hyperflow",
+     "profile_title": "HyperFlow H3 Flash",
+     "refine": {
+      "from_step": 3,
+      "size": [
+       1088,
+       1920
+      ]
+     },
+     "sample_size": [
+      768,
+      1344
+     ],
+     "sampler": "euler",
+     "scheduler": "hyperflow",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 6,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+     "upscaler": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "quality": "final",
+    "saved": {
+     "action": "",
+     "camera": "",
+     "cast": null,
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 5.167,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "size": [
+     544,
+     960
+    ],
+    "take": "t00000004"
+   }
+  },
+  "finish_of_edit_draft": {
+   "graph": {
+    "1": {
+     "class_type": "H3HyperFlowLoader",
+     "inputs": {
+      "unet_name": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+      "weights_in": "auto"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "start",
+      "audio_feather": 8,
+      "audio_hold": "off",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "height": 1344,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.\n<Picture 1> is the replacement first frame. Carry its visual changes through the shot.\nMake the coat red.",
+      "ref_image_size": "match",
+      "ref_videos.ref_video_0": [
+       "213",
+       0
+      ],
+      "start_image": [
+       "40",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "off",
+      "width": 768
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "euler"
+     }
+    },
+    "12": {
+     "class_type": "H3HyperFlowSigmas",
+     "inputs": {
+      "model": [
+       "5",
+       0
+      ],
+      "steps": 6
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "H3LoadTake",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000001_t00000003_00001_.mp4",
+      "first": 0,
+      "last": 90
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "91",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000001_t00000005",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "213": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/footage.mp4",
+      "first": 20,
+      "last": 96,
+      "reference_only": true
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "40": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/edit_first.png"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "95",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "80": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "start",
+      "audio_feather": 8,
+      "audio_hold": "off",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "height": 1920,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.\n<Picture 1> is the replacement first frame. Carry its visual changes through the shot.\nMake the coat red.",
+      "ref_image_size": "match",
+      "ref_videos.ref_video_0": [
+       "213",
+       0
+      ],
+      "start_image": [
+       "40",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "off",
+      "width": 1088
+     }
+    },
+    "81": {
+     "class_type": "LatentUpscaleModelLoader",
+     "inputs": {
+      "model_name": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
+     }
+    },
+    "82": {
+     "class_type": "MiniMaxH3LatentUpscaleWithModel",
+     "inputs": {
+      "height": 1920,
+      "model": [
+       "81",
+       0
+      ],
+      "samples": [
+       "15",
+       0
+      ],
+      "width": 1088
+     }
+    },
+    "83": {
+     "class_type": "H3RefineLatent",
+     "inputs": {
+      "take": [
+       "80",
+       1
+      ],
+      "upscaled": [
+       "82",
+       0
+      ]
+     }
+    },
+    "87": {
+     "class_type": "SplitSigmas",
+     "inputs": {
+      "sigmas": [
+       "12",
+       0
+      ],
+      "step": 3
+     }
+    },
+    "88": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "80",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    },
+    "90": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "88",
+       0
+      ],
+      "latent_image": [
+       "83",
+       0
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "87",
+       1
+      ]
+     }
+    },
+    "91": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "90",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "95": {
+     "class_type": "H3Lora",
+     "inputs": {
+      "lora_name": "MMH3-Realism-V2.safetensors",
+      "model": [
+       "1",
+       0
+      ],
+      "start_sigma": 0.93,
+      "strength": 1.2
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000001",
+    "edit": {
+     "first": {
+      "file": "edit_first.png",
+      "subfolder": "h3take_projects/golden/assets"
+     },
+     "in": 20,
+     "out": 96,
+     "prompt": "Make the coat red.",
+     "take": "f1"
+    },
+    "finished": "t00000003",
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "lora": "MMH3-Realism-V2.safetensors",
+     "lora_strength": 1.2,
+     "profile": "hyperflow",
+     "profile_title": "HyperFlow H3 Flash",
+     "refine": {
+      "from_step": 3,
+      "size": [
+       1088,
+       1920
+      ]
+     },
+     "sample_size": [
+      768,
+      1344
+     ],
+     "sampler": "euler",
+     "scheduler": "hyperflow",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 6,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+     "upscaler": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "part": {
+     "in": 20,
+     "out": 96
+    },
+    "quality": "final",
+    "saved": {
+     "action": "",
+     "camera": "",
+     "cast": null,
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 5.167,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "size": [
+     544,
+     960
+    ],
+    "splice": {
+     "file": "c00000001_t00000003_00001_.mp4",
+     "frames": 124,
+     "in": 20,
+     "is_edit": true,
+     "out": 96,
+     "subfolder": "h3take_projects/golden/clips",
+     "trim_start": 0
+    },
+    "take": "t00000005"
+   }
+  }
+ },
+ "scenario": "prompt_edit"
+}

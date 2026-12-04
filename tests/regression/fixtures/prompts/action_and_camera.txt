@@ -1,0 +1,5 @@
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, A keeper walks to the window and looks out at the sea. A slow tracking shot at chest height.
+
+overall_soundscape: Gulls and water slapping against stone.
+
+non_diegetic_music: N/A
