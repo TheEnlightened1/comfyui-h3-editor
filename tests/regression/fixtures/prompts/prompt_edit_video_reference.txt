@@ -1,0 +1,3 @@
+Edit <Video 1>. Preserve its motion, timing and framing wherever the requested change allows.
+<Picture 1> is the replacement first frame. Carry its visual changes through the shot.
+Make the coat red.

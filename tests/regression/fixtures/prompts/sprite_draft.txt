@@ -1,0 +1,18 @@
+subject_definitions:
+<Subject 1> is a pixel knight in <Picture 1>.
+
+summary:
+[reference generation] <Subject 1> runs.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] <Subject 1> runs. Single full-body game character running in place facing east, screen right. Locked orthographic camera 45 degrees above the ground, visible top planes and foreshortened legs. Match the poses and foot contacts in <Video 1>, keeping the exact art style, colors, proportions and equipment. Center the whole character on pure white with no floor or shadow.
+
+overall_soundscape:
+Quiet natural ambience fits the scene and continues throughout.
+
+non_diegetic_music:
+N/A

@@ -1,0 +1,18 @@
+subject_definitions:
+<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 1> and <Picture 2>.
+
+summary:
+[reference generation] <Subject 1> ties a rope to the post.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] <Subject 1> ties a rope to the post. A slow tracking shot at chest height.
+
+overall_soundscape:
+Gulls and water slapping against stone.
+
+non_diegetic_music:
+N/A

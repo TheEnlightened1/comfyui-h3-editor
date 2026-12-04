@@ -1,0 +1,718 @@
+{
+ "custom_on_each_base": {
+  "dasiwa": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of DaSiWa Hybrid v4.",
+   "refine_from": 6,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "dasiwa_turbo": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of DaSiWa Hybrid v4 Turbo.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "dasiwa_v5": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of DaSiWa GXS v5 Turbo.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "eros": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of 10Eros Max beta 7.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "h3": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of MiniMax H3.",
+   "refine_from": 6,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "h3_turbo": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of MiniMax H3 Turbo.",
+   "lora": [
+    "minimax_h3_turbo_v4_step600_ema.safetensors",
+    1.0
+   ],
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "hyperflow": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of HyperFlow H3 Flash.",
+   "refine_from": 6,
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "lightx2v": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of LightX2V H3 Turbo.",
+   "lora": [
+    "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+    1.0
+   ],
+   "lora_text": [
+    "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+    1.0
+   ],
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "refine_sigmas_text": "0.632, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "pi_h3": {
+   "custom": true,
+   "finals": "hyperflow",
+   "hint": "Your own checkpoint, on the settings of pi-H3.",
+   "lora": [
+    "minimax_pi_h3_4step_fl2va_pruned_rank_64_fp16.safetensors",
+    1.0
+   ],
+   "lora_node": "LoraLoaderModelOnly",
+   "refine_sigmas": "0.69565, 0.0",
+   "sampler": "euler",
+   "sigmas": "0.99654, 0.96445, 0.89930, 0.69565, 0.0",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "prism": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of PRISM (Singularity x 10Eros Max).",
+   "realism": 0.5,
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "scheduler": "beta57",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "singularity": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of Singularity v2.",
+   "refine_from": 6,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "sulphur3": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of Sulphur 3.",
+   "refine_from": 6,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  },
+  "triprism": {
+   "custom": true,
+   "hint": "Your own checkpoint, on the settings of TriPRISM TurboFusion (Sulphur 3 x 10Eros Max x Singularity v2).",
+   "realism": 0.5,
+   "refine_sigmas": "0.632, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 5,
+    "final": 9
+   },
+   "title": "own.safetensors",
+   "unet": [
+    "own.safetensors"
+   ]
+  }
+ },
+ "default": "hyperflow",
+ "first_ids_in_menu_order": [
+  "hyperflow",
+  "h3_turbo",
+  "pi_h3",
+  "lightx2v",
+  "h3",
+  "singularity",
+  "dasiwa",
+  "dasiwa_turbo",
+  "dasiwa_v5",
+  "eros",
+  "prism",
+  "sulphur3",
+  "triprism"
+ ],
+ "installed_default": {
+  "base_and_pi_lora": "pi_h3",
+  "base_and_pika_flex_lora": "h3",
+  "base_and_turbo_lora": "h3_turbo",
+  "base_only": "h3",
+  "everything": "hyperflow",
+  "nothing": "hyperflow",
+  "singularity_only": "singularity",
+  "unknown": "hyperflow"
+ },
+ "model_choices": {
+  "audio_vae": [
+   "minimax_h3_audio_vae_fp32.safetensors",
+   "minimax_h3_audio_vae*"
+  ],
+  "clip": [
+   "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+   "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+   "qwen3vl_32b_minimax_h3_bf16.safetensors",
+   "qwen3vl_32b_minimax_h3*"
+  ],
+  "vae": [
+   "minimax_h3_video_vae_fp16.safetensors",
+   "minimax_h3_video_vae_int8_convrot.safetensors",
+   "minimax_h3_video_vae*"
+  ]
+ },
+ "models": {
+  "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+  "clip": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+  "latent_upscaler": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+  "lora": "MMH3-Realism-V2.safetensors",
+  "unet": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+  "unet_text": "hyperflow/minimax_h3_fl2va_hyperflow_flash_14b-int8_convrot.safetensors",
+  "vae": "minimax_h3_video_vae_fp16.safetensors"
+ },
+ "profiles": {
+  "dasiwa": {
+   "hint": "A community H3 checkpoint, ref2va only. 20 steps, about twice as slow.",
+   "refine_from": 17,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "DaSiWa Hybrid v4",
+   "unet": [
+    "dasiwa_minimax_h3_ref2va_v4_pruned_int8.safetensors",
+    "DasiwaMinimaxH3_dasiwaHybridV4_*"
+   ]
+  },
+  "dasiwa_turbo": {
+   "hint": "Its distilled version, 8 steps.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 8,
+    "final": 8
+   },
+   "title": "DaSiWa Hybrid v4 Turbo",
+   "unet": [
+    "dasiwa_minimax_h3_ref2va_v4_pruned_turbo_int8.safetensors",
+    "DasiwaMinimaxH3_dasiwaHybridV4Turbo*"
+   ]
+  },
+  "dasiwa_v5": {
+   "hint": "A merged community H3 checkpoint with its turbo built in, ref2va only. 6 steps for drafts, 8 for finals.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "DaSiWa GXS v5 Turbo",
+   "unet": [
+    "dasiwa_minimax_h3_ref2va_v5xs_pruned_graviton_turbo_int8_row-wise_convrot_runtime_mixed.safetensors",
+    "dasiwa_minimax_h3_ref2va_v5xs_pruned_graviton_turbo*"
+   ]
+  },
+  "eros": {
+   "hint": "A community H3 merge with an 8-step turbo built in, one file for every clip. 6 steps for drafts, 8 for finals.",
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "10Eros Max beta 7",
+   "unet": [
+    "10Eros_Max_h3_8stepTURBO_beta7_fix1-native_int8_protected_edges_HQ.safetensors",
+    "10Eros_Max_h3_8stepTURBO_beta7*"
+   ]
+  },
+  "h3": {
+   "hint": "The original H3 at 20 steps. About twice as slow as HyperFlow.",
+   "refine_from": 17,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "MiniMax H3",
+   "unet": [
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+   ],
+   "unet_text": [
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+   ]
+  },
+  "h3_turbo": {
+   "hint": "The original H3 with a 6-step Turbo LoRA. About as fast as HyperFlow.",
+   "lora": [
+    "minimax_h3_turbo_v4_step600_ema.safetensors",
+    1.0
+   ],
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 6,
+    "final": 6
+   },
+   "title": "MiniMax H3 Turbo",
+   "unet": [
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+   ],
+   "unet_text": [
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+   ]
+  },
+  "hyperflow": {
+   "hint": "The fastest. Distilled to 6 steps.",
+   "refine_from": 3,
+   "sampler": "euler",
+   "steps": {
+    "draft": 4,
+    "final": 6
+   },
+   "title": "HyperFlow H3 Flash",
+   "unet": [
+    "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+    "minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot*",
+    "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-Q8_0.gguf",
+    "minimax_h3_ref2va_hyperflow_flash_14b-*"
+   ],
+   "unet_text": [
+    "hyperflow/minimax_h3_fl2va_hyperflow_flash_14b-int8_convrot.safetensors",
+    "minimax_h3_fl2va_hyperflow_flash_14b-int8_convrot*",
+    "hyperflow/minimax_h3_fl2va_hyperflow_flash_14b-Q8_0.gguf",
+    "minimax_h3_fl2va_hyperflow_flash_14b-*"
+   ]
+  },
+  "lightx2v": {
+   "hint": "The original H3 with LightX2V's 8-step Turbo LoRAs, one for each of its two files. 4 steps for drafts, 8 for finals.",
+   "lora": [
+    "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+    1.0
+   ],
+   "lora_text": [
+    "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+    1.0
+   ],
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "refine_sigmas_text": "0.632, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 4,
+    "final": 8
+   },
+   "title": "LightX2V H3 Turbo",
+   "unet": [
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+   ],
+   "unet_text": [
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+   ]
+  },
+  "pi_h3": {
+   "finals": "hyperflow",
+   "hint": "The original H3 with the 4-step pi-H3 LoRA, for drafts. Its finals render on HyperFlow H3 Flash.",
+   "lora": [
+    "minimax_pi_h3_4step_fl2va_pruned_rank_64_fp16.safetensors",
+    1.0
+   ],
+   "lora_node": "LoraLoaderModelOnly",
+   "refine_sigmas": "0.69565, 0.0",
+   "sampler": "euler",
+   "sigmas": "0.99654, 0.96445, 0.89930, 0.69565, 0.0",
+   "steps": {
+    "draft": 4,
+    "final": 6
+   },
+   "title": "pi-H3",
+   "unet": [
+    "minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+   ],
+   "unet_text": [
+    "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+   ]
+  },
+  "prism": {
+   "hint": "A merge of two community H3 fine-tunes with its turbo built in, ref2va only. For short single shots: sharp and glossy, with more movement, but speech is less exact than on HyperFlow and extensions drift. 6 steps for drafts, 8 for finals.",
+   "realism": 0.5,
+   "refine_sigmas": "0.675, 0.385, 0.159, 0.0",
+   "sampler": "euler",
+   "scheduler": "beta57",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "PRISM (Singularity x 10Eros Max)",
+   "unet": [
+    "PRISM_DMAD_PDMD_int8.safetensors",
+    "PRISM_DMAD_PDMD*"
+   ]
+  },
+  "singularity": {
+   "hint": "A sharp, expressive H3 fine-tune, ref2va only. 20 steps, about twice as slow.",
+   "refine_from": 17,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "Singularity v2",
+   "unet": [
+    "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors"
+   ]
+  },
+  "sulphur3": {
+   "hint": "An uncensored community H3 fine-tune, 20 steps. Holds cast references, speech and 2D anime cleanly.",
+   "refine_from": 17,
+   "sampler": "res_multistep",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "Sulphur 3",
+   "unet": [
+    "s3.safetensors",
+    "s3_w4a8.safetensors",
+    "quantized/s3_w4a8.safetensors",
+    "s3_raw_int8.safetensors",
+    "quantized/s3_raw_int8.safetensors",
+    "s3_raw_w4a8.safetensors",
+    "quantized/s3_raw_w4a8.safetensors",
+    "s3_raw.safetensors",
+    "s3_w4a8*"
+   ]
+  },
+  "triprism": {
+   "hint": "A 3-way merge of Sulphur 3, 10Eros Max and Singularity v2 with 8-step LightX2V Turbo-Fusion and Realism Slider 1.5 built in. Strong realism, cast lock, speech and 2D anime. 6 steps for drafts, 8 for finals.",
+   "realism": 0.5,
+   "refine_sigmas": "0.632, 0.0",
+   "sampler": "euler",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "TriPRISM TurboFusion (Sulphur 3 x 10Eros Max x Singularity v2)",
+   "unet": [
+    "s3_10ErosMax_SingularityV2_TriPRISM_turbofusion8s_realism15_int8_convrot.safetensors",
+    "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_int8_convrot.safetensors",
+    "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_pruned_w6a8_g32.safetensors",
+    "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_pruned_w4a8_mixed.safetensors",
+    "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion_realism_bf16.safetensors",
+    "s3_10ErosMax_SingularityV2_TriPRISM_turbofusion*",
+    "Sulphur3_10ErosMax_SingularityV2_TriPRISM_TurboFusion*"
+   ]
+  }
+ },
+ "status": {
+  "dasiwa": {
+   "available": true,
+   "hint": "A community H3 checkpoint, ref2va only. 20 steps, about twice as slow.",
+   "id": "dasiwa",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "res_multistep",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "DaSiWa Hybrid v4",
+   "unet": "dasiwa_minimax_h3_ref2va_v4_pruned_int8.safetensors",
+   "unet_text": null
+  },
+  "dasiwa_turbo": {
+   "available": true,
+   "hint": "Its distilled version, 8 steps.",
+   "id": "dasiwa_turbo",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 8,
+    "final": 8
+   },
+   "title": "DaSiWa Hybrid v4 Turbo",
+   "unet": "dasiwa_minimax_h3_ref2va_v4_pruned_turbo_int8.safetensors",
+   "unet_text": null
+  },
+  "dasiwa_v5": {
+   "available": true,
+   "hint": "A merged community H3 checkpoint with its turbo built in, ref2va only. 6 steps for drafts, 8 for finals.",
+   "id": "dasiwa_v5",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "DaSiWa GXS v5 Turbo",
+   "unet": "dasiwa_minimax_h3_ref2va_v5xs_pruned_graviton_turbo_int8_row-wise_convrot_runtime_mixed.safetensors",
+   "unet_text": null
+  },
+  "eros": {
+   "available": true,
+   "hint": "A community H3 merge with an 8-step turbo built in, one file for every clip. 6 steps for drafts, 8 for finals.",
+   "id": "eros",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "10Eros Max beta 7",
+   "unet": "10Eros_Max_h3_8stepTURBO_beta7_fix1-native_int8_protected_edges_HQ.safetensors",
+   "unet_text": null
+  },
+  "h3": {
+   "available": true,
+   "hint": "The original H3 at 20 steps. About twice as slow as HyperFlow.",
+   "id": "h3",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "res_multistep",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "MiniMax H3",
+   "unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "unet_text": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+  },
+  "h3_turbo": {
+   "available": true,
+   "hint": "The original H3 with a 6-step Turbo LoRA. About as fast as HyperFlow.",
+   "id": "h3_turbo",
+   "lora": "minimax_h3_turbo_v4_step600_ema.safetensors",
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 6,
+    "final": 6
+   },
+   "title": "MiniMax H3 Turbo",
+   "unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "unet_text": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+  },
+  "hyperflow": {
+   "available": true,
+   "hint": "The fastest. Distilled to 6 steps.",
+   "id": "hyperflow",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 6
+   },
+   "title": "HyperFlow H3 Flash",
+   "unet": "hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors",
+   "unet_text": "hyperflow/minimax_h3_fl2va_hyperflow_flash_14b-int8_convrot.safetensors"
+  },
+  "lightx2v": {
+   "available": true,
+   "hint": "The original H3 with LightX2V's 8-step Turbo LoRAs, one for each of its two files. 4 steps for drafts, 8 for finals.",
+   "id": "lightx2v",
+   "lora": "minimax_h3_ref2v_turbo_8step_v1.1_768p_comfyui_bf16.safetensors",
+   "lora_text": "minimax_h3_fl2v_turbo_8step_v1.2_768p_comfyui_bf16.safetensors",
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 8
+   },
+   "title": "LightX2V H3 Turbo",
+   "unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "unet_text": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+  },
+  "pi_h3": {
+   "available": true,
+   "hint": "The original H3 with the 4-step pi-H3 LoRA, for drafts. Its finals render on HyperFlow H3 Flash.",
+   "id": "pi_h3",
+   "lora": "minimax_pi_h3_4step_fl2va_pruned_rank_64_fp16.safetensors",
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 6
+   },
+   "title": "pi-H3",
+   "unet": "minimax_h3_ref2va_pruned_int8_convrot.safetensors",
+   "unet_text": "minimax_h3_fl2va_pruned_int8_convrot.safetensors"
+  },
+  "prism": {
+   "available": true,
+   "hint": "A merge of two community H3 fine-tunes with its turbo built in, ref2va only. For short single shots: sharp and glossy, with more movement, but speech is less exact than on HyperFlow and extensions drift. 6 steps for drafts, 8 for finals.",
+   "id": "prism",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "beta57",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "PRISM (Singularity x 10Eros Max)",
+   "unet": "PRISM_DMAD_PDMD_int8.safetensors",
+   "unet_text": null
+  },
+  "singularity": {
+   "available": true,
+   "hint": "A sharp, expressive H3 fine-tune, ref2va only. 20 steps, about twice as slow.",
+   "id": "singularity",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "res_multistep",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "Singularity v2",
+   "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+   "unet_text": null
+  },
+  "sulphur3": {
+   "available": true,
+   "hint": "An uncensored community H3 fine-tune, 20 steps. Holds cast references, speech and 2D anime cleanly.",
+   "id": "sulphur3",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "res_multistep",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "Sulphur 3",
+   "unet": "s3.safetensors",
+   "unet_text": null
+  },
+  "triprism": {
+   "available": true,
+   "hint": "A 3-way merge of Sulphur 3, 10Eros Max and Singularity v2 with 8-step LightX2V Turbo-Fusion and Realism Slider 1.5 built in. Strong realism, cast lock, speech and 2D anime. 6 steps for drafts, 8 for finals.",
+   "id": "triprism",
+   "lora": null,
+   "lora_text": null,
+   "missing": [],
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 6,
+    "final": 8
+   },
+   "title": "TriPRISM TurboFusion (Sulphur 3 x 10Eros Max x Singularity v2)",
+   "unet": "s3_10ErosMax_SingularityV2_TriPRISM_turbofusion8s_realism15_int8_convrot.safetensors",
+   "unet_text": null
+  }
+ }
+}

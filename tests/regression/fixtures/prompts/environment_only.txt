@@ -1,0 +1,18 @@
+subject_definitions:
+<Subject 1> is a stone fishing harbour at dusk with red mooring posts in <Picture 1>, <Picture 2> and <Picture 3>.
+
+summary:
+[reference generation] Mist rolls across <Subject 1>.
+
+retention_analysis:
+<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] Mist rolls across <Subject 1>. A slow tracking shot at chest height.
+
+overall_soundscape:
+Gulls and water slapping against stone.
+
+non_diegetic_music:
+N/A

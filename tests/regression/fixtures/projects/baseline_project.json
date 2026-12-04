@@ -1,0 +1,860 @@
+{
+ "bins": [
+  {
+   "id": "b00000034",
+   "name": "Harbour"
+  }
+ ],
+ "cast": [
+  {
+   "description": "a woman in her thirties with short black hair and a green wool coat",
+   "file": "ana_front.png",
+   "id": "p00000005",
+   "name": "Ana",
+   "pictures": [
+    {
+     "file": "ana_side.png",
+     "subfolder": "h3take_projects/golden/assets"
+    }
+   ],
+   "subfolder": "h3take_projects/golden/assets",
+   "voice": {
+    "file": "ana_voice.wav",
+    "subfolder": "h3take_projects/golden/assets"
+   }
+  },
+  {
+   "description": "a tall man with a grey beard and a yellow raincoat",
+   "file": "ben_front.png",
+   "id": "p00000006",
+   "name": "Ben",
+   "subfolder": "h3take_projects/golden/assets"
+  },
+  {
+   "description": "a stone fishing harbour at dusk with red mooring posts",
+   "file": "harbour_wide.png",
+   "id": "p00000007",
+   "name": "Harbour",
+   "pictures": [
+    {
+     "file": "harbour_left.png",
+     "subfolder": "h3take_projects/golden/assets"
+    },
+    {
+     "file": "harbour_detail.png",
+     "subfolder": "h3take_projects/golden/assets"
+    }
+   ],
+   "subfolder": "h3take_projects/golden/assets"
+  }
+ ],
+ "checkpoints": [
+  {
+   "base": "singularity",
+   "id": "m_sing13",
+   "title": "Singularity v1.3 (synthetic)",
+   "unet": "golden/singularity_v13_synthetic.safetensors"
+  },
+  {
+   "base": "h3",
+   "id": "m_h3tuned",
+   "sampler": "euler",
+   "scheduler": "beta57",
+   "steps": {
+    "draft": 8,
+    "final": 16
+   },
+   "title": "Tuned H3 (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "base": "pi_h3",
+   "id": "m_fixed",
+   "title": "On pi-H3 settings (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "base": "lightx2v",
+   "id": "m_nolora",
+   "lora": false,
+   "title": "LightX2V without LoRA (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "base": "hyperflow",
+   "id": "m_hfbase",
+   "steps": {
+    "final": 8
+   },
+   "title": "On HyperFlow settings (synthetic)",
+   "unet": "golden/singularity_v13_synthetic.safetensors"
+  }
+ ],
+ "clips": [
+  {
+   "action": "@Ana walks beside @Ben along @Harbour and stops at a mooring post.",
+   "active": "t00000011",
+   "camera": "A slow tracking shot at chest height.",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "dialogue": "We should go before the tide turns.",
+   "id": "c00000008",
+   "music": "",
+   "name": "Quay",
+   "seconds": 5.0,
+   "sound": "Gulls and water slapping against stone.",
+   "speaker": "@Ana",
+   "takes": [
+    {
+     "file": "c00000008_t00000010_00001_.mp4",
+     "frames": 124,
+     "id": "t00000010",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000008_t00000010_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "@Ana walks beside @Ben along @Harbour and stops at a mooring post.",
+      "camera": "A slow tracking shot at chest height.",
+      "cast": [
+       "p00000005",
+       "p00000006",
+       "p00000007"
+      ],
+      "dialogue": "We should go before the tide turns.",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 5.0,
+      "sound": "Gulls and water slapping against stone.",
+      "speaker": "@Ana",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    {
+     "file": "c00000008_t00000011_00001_.mp4",
+     "frames": 124,
+     "id": "t00000011",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "lora": "MMH3-Realism-V2.safetensors",
+      "lora_strength": 0.8,
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "refine": {
+       "from_step": 17,
+       "size": [
+        1920,
+        1088
+       ]
+      },
+      "sample_size": [
+       1344,
+       768
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 20,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "upscaler": "minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000008_t00000011_00001_.jpg",
+     "quality": "final",
+     "saved": {
+      "action": "@Ana walks beside @Ben along @Harbour and stops at a mooring post.",
+      "camera": "A slow tracking shot at chest height.",
+      "cast": [
+       "p00000005",
+       "p00000006",
+       "p00000007"
+      ],
+      "dialogue": "We should go before the tide turns.",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 5.0,
+      "sound": "Gulls and water slapping against stone.",
+      "speaker": "@Ana",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "size": [
+      1920,
+      1088
+     ],
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "Rain starts to fall over the empty quay.",
+   "active": "t00000014",
+   "camera": "A slow tracking shot at chest height.",
+   "dialogue": "",
+   "id": "c00000012",
+   "music": "",
+   "name": "Rain",
+   "seconds": 5.0,
+   "sound": "Gulls and water slapping against stone.",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "c00000012_t00000014_00001_.mp4",
+     "frames": 124,
+     "id": "t00000014",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000012_t00000014_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "Rain starts to fall over the empty quay.",
+      "camera": "A slow tracking shot at chest height.",
+      "cast": null,
+      "dialogue": "",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 5.0,
+      "sound": "Gulls and water slapping against stone.",
+      "speaker": "",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "@Ana walks on.",
+   "active": "t00000017",
+   "camera": "",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "dialogue": "",
+   "id": "c00000015",
+   "link": {
+    "a": {
+     "clip": "c00000008",
+     "file": "c00000008_t00000011_00001_.mp4",
+     "first": 0,
+     "item": "i00000009",
+     "last": 124,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "handover": 9,
+    "hold": 39,
+    "mode": "extend_after"
+   },
+   "music": "",
+   "name": "After Quay",
+   "seconds": 4.25,
+   "sound": "",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "c00000015_t00000017_00001_.mp4",
+     "frames": 141,
+     "id": "t00000017",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000015_t00000017_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "@Ana walks on.",
+      "camera": "",
+      "cast": [
+       "p00000005",
+       "p00000006",
+       "p00000007"
+      ],
+      "dialogue": "",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 4.25,
+      "sound": "",
+      "speaker": "",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "@Ben follows.",
+   "active": "t00000020",
+   "camera": "",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "dialogue": "",
+   "id": "c00000018",
+   "link": {
+    "a": {
+     "clip": "c00000015",
+     "file": "c00000015_t00000017_00001_.mp4",
+     "first": 30,
+     "item": "i00000016",
+     "last": 141,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "handover": 9,
+    "hold": 39,
+    "mode": "extend_after"
+   },
+   "music": "",
+   "name": "After After Quay",
+   "seconds": 4.25,
+   "sound": "",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "c00000018_t00000020_00001_.mp4",
+     "frames": 141,
+     "id": "t00000020",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000018_t00000020_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "@Ben follows.",
+      "camera": "",
+      "cast": [
+       "p00000005",
+       "p00000006",
+       "p00000007"
+      ],
+      "dialogue": "",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 4.25,
+      "sound": "",
+      "speaker": "",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "The camera drifts out into the rain.",
+   "active": "t00000023",
+   "camera": "",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "dialogue": "",
+   "id": "c00000021",
+   "link": {
+    "a": {
+     "clip": "c00000018",
+     "file": "c00000018_t00000020_00001_.mp4",
+     "first": 30,
+     "item": "i00000019",
+     "last": 141,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "arrive": "short",
+    "b": {
+     "clip": "c00000012",
+     "file": "c00000012_t00000014_00001_.mp4",
+     "first": 0,
+     "item": "i00000013",
+     "last": 124,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "end_hold": 22,
+    "handover": 9,
+    "hold": 39,
+    "mode": "bridge"
+   },
+   "music": "",
+   "name": "Bridge from After After Quay",
+   "seconds": 6.375,
+   "sound": "",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "c00000021_t00000023_00001_.mp4",
+     "frames": 192,
+     "id": "t00000023",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.8
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "singularity",
+      "profile_title": "Singularity v2",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000021_t00000023_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "The camera drifts out into the rain.",
+      "camera": "",
+      "cast": [
+       "p00000005",
+       "p00000006",
+       "p00000007"
+      ],
+      "dialogue": "",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 6.375,
+      "sound": "",
+      "speaker": "",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "A keeper walks to the window and looks out at the sea.",
+   "active": "t00000027",
+   "camera": "A slow tracking shot at chest height.",
+   "dialogue": "",
+   "id": "c00000025",
+   "loras": [
+    {
+     "file": "golden/style_a.safetensors",
+     "id": "l00000024",
+     "on": true,
+     "strength": 0.3
+    }
+   ],
+   "music": "",
+   "name": "Own settings",
+   "profile": "m_sing13",
+   "seconds": 5.0,
+   "sound": "Gulls and water slapping against stone.",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "c00000025_t00000027_00001_.mp4",
+     "frames": 124,
+     "id": "t00000027",
+     "models": {
+      "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+      "checkpoint": "ref2va",
+      "loras": [
+       {
+        "file": "golden/style_a.safetensors",
+        "strength": 0.3
+       },
+       {
+        "file": "golden/detail_b.safetensors",
+        "start_sigma": 0.6,
+        "strength": 0.5
+       }
+      ],
+      "profile": "m_sing13",
+      "profile_title": "Singularity v1.3 (synthetic)",
+      "sample_size": [
+       640,
+       352
+      ],
+      "sampler": "res_multistep",
+      "scheduler": "simple",
+      "shift": 12.0,
+      "shift_audio": 3.0,
+      "steps": 10,
+      "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "unet": "golden/singularity_v13_synthetic.safetensors",
+      "vae": "minimax_h3_video_vae_fp16.safetensors"
+     },
+     "poster": "c00000025_t00000027_00001_.jpg",
+     "quality": "draft",
+     "saved": {
+      "action": "A keeper walks to the window and looks out at the sea.",
+      "camera": "A slow tracking shot at chest height.",
+      "cast": null,
+      "dialogue": "",
+      "mid_guides": null,
+      "motion": null,
+      "music": "",
+      "seconds": 5.0,
+      "sound": "Gulls and water slapping against stone.",
+      "speaker": "",
+      "sprite": null,
+      "style_markers": null,
+      "track": null
+     },
+     "seed": 1234567,
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "",
+   "active": "f1",
+   "camera": "",
+   "dialogue": "",
+   "id": "c00000028",
+   "kind": "footage",
+   "music": "",
+   "name": "Footage",
+   "seconds": 5.167,
+   "sound": "",
+   "speaker": "",
+   "takes": [
+    {
+     "file": "footage.mp4",
+     "frames": 124,
+     "id": "f1",
+     "quality": "footage",
+     "size": [
+      544,
+      960
+     ],
+     "subfolder": "h3take_projects/golden/clips"
+    }
+   ]
+  },
+  {
+   "action": "",
+   "active": null,
+   "camera": "",
+   "dialogue": "",
+   "id": "c00000030",
+   "motion": {
+    "character": {
+     "file": "rin.png",
+     "subfolder": "h3take_projects/golden/assets"
+    },
+    "expand_px": 32,
+    "isolate": true,
+    "mode": "replace",
+    "plate": true,
+    "source": {
+     "clip": "c00000028",
+     "file": "footage.mp4",
+     "frames": 124,
+     "in": 0,
+     "out": 120,
+     "subfolder": "h3take_projects/golden/clips",
+     "take": "f1"
+    },
+    "strength": 0.0,
+    "style": "preserve"
+   },
+   "music": "",
+   "name": "Motion · Footage",
+   "seconds": 5.0,
+   "sound": "",
+   "speaker": "",
+   "takes": []
+  },
+  {
+   "action": "A keeper walks to the window and looks out at the sea.",
+   "active": null,
+   "bin": "b00000034",
+   "camera": "A slow tracking shot at chest height.",
+   "dialogue": "",
+   "first": {
+    "file": "first.png",
+    "subfolder": "h3take_projects/golden/assets"
+   },
+   "id": "c00000032",
+   "mid_guides": [
+    {
+     "file": "guide.png",
+     "frame": 48,
+     "subfolder": "h3take_projects/golden/assets"
+    }
+   ],
+   "music": "",
+   "name": "Not rendered",
+   "seconds": 5.0,
+   "sound": "Gulls and water slapping against stone.",
+   "speaker": "",
+   "takes": []
+  }
+ ],
+ "format": "16:9",
+ "loras": [
+  {
+   "file": "golden/style_a.safetensors",
+   "id": "l00000001",
+   "on": true,
+   "strength": 0.8
+  },
+  {
+   "file": "golden/detail_b.safetensors",
+   "id": "l00000002",
+   "on": true,
+   "start_sigma": 0.6,
+   "strength": 0.5
+  },
+  {
+   "file": "golden/off_c.safetensors",
+   "id": "l00000003",
+   "on": false,
+   "strength": 1.0
+  },
+  {
+   "file": "golden/not_installed.safetensors",
+   "id": "l00000004",
+   "on": true,
+   "strength": 1.0
+  }
+ ],
+ "name": "Golden",
+ "pending": [],
+ "profile": "singularity",
+ "realism": 0.8,
+ "shift": 12.0,
+ "sounds": [
+  {
+   "file": "music.wav",
+   "frames": 1008,
+   "gain": 1.0,
+   "id": "s00000035",
+   "lane": 0,
+   "name": "Sound 1",
+   "offset": 0.0,
+   "seconds": 42.0,
+   "start": 0,
+   "subfolder": "h3take_projects/golden/assets"
+  }
+ ],
+ "style": "Live-action, cinematic",
+ "timeline": [
+  {
+   "clip": "c00000008",
+   "id": "i00000009",
+   "in": 0,
+   "out": 115,
+   "start": 0
+  },
+  {
+   "clip": "c00000012",
+   "id": "i00000013",
+   "in": 9,
+   "out": 124,
+   "start": 468
+  },
+  {
+   "clip": "c00000015",
+   "id": "i00000016",
+   "in": 30,
+   "out": 132,
+   "start": 115
+  },
+  {
+   "clip": "c00000018",
+   "id": "i00000019",
+   "in": 30,
+   "out": 132,
+   "start": 217
+  },
+  {
+   "clip": "c00000021",
+   "id": "i00000022",
+   "in": 30,
+   "out": 179,
+   "start": 319
+  },
+  {
+   "clip": "c00000025",
+   "id": "i00000026",
+   "in": 0,
+   "out": 124,
+   "start": 583
+  },
+  {
+   "clip": "c00000028",
+   "id": "i00000029",
+   "in": 0,
+   "out": 124,
+   "start": 707
+  },
+  {
+   "clip": "c00000030",
+   "id": "i00000031",
+   "in": 0,
+   "out": 120,
+   "start": 831
+  },
+  {
+   "clip": "c00000032",
+   "id": "i00000033",
+   "in": 0,
+   "out": 124,
+   "start": 951
+  }
+ ]
+}

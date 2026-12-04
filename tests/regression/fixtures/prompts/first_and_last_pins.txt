@@ -1,0 +1,20 @@
+subject_definitions:
+<Picture 1> is the first frame of [Shot 1].
+<Picture 2> is the last frame of [Shot 1].
+
+summary:
+[keyframe completion] A keeper walks to the window and looks out at the sea.
+
+retention_analysis:
+<Picture 1> ([Shot 1] first frame): fully_preserved - the shot begins exactly on this frame.
+<Picture 2> ([Shot 1] last frame): fully_preserved - the shot ends exactly on this frame.
+
+detailed_description:
+The target video is in a live-action, cinematic style.
+[Shot 1] The shot begins from <Picture 1>. A keeper walks to the window and looks out at the sea. A slow tracking shot at chest height. The shot ends on <Picture 2>.
+
+overall_soundscape:
+Gulls and water slapping against stone.
+
+non_diegetic_music:
+N/A

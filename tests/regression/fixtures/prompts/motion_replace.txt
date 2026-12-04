@@ -1,0 +1,2 @@
+Completely replace the person in <Video 1> from the first frame to the last frame with the character in <Picture 1>, matching <Picture 1>'s exact art style, face, hair, and outfit while preserving the scene and motion. Leave the source background cleanly visible whenever the person exits.
+

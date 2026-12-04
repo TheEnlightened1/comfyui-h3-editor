@@ -1,0 +1,1107 @@
+{
+ "description": "Sources trimmed on the timeline: the join snaps to the latent grid, and a later trim is rejoined at render.",
+ "renders": {
+  "trimmed_again": {
+   "graph": {
+    "1": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "none",
+      "audio_feather": 8,
+      "audio_hold": "span",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "context_noise": 0.95,
+      "height": 352,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "subject_definitions:\n<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 1> and <Picture 2>.\n<Subject 2> is a tall man with a grey beard and a yellow raincoat in <Picture 3>.\n<Subject 3> is a stone fishing harbour at dusk with red mooring posts in <Picture 4>, <Picture 5> and <Picture 6>.\n\nsummary:\n[reference generation] <Subject 1> carries on.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 2> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 3> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n\ndetailed_description:\nThe target video is in a live-action, cinematic style.\n[Shot 1] <Subject 2> and <Subject 3> appear in the shot. <Subject 1> carries on.\n\noverall_soundscape:\nQuiet natural ambience fits the scene and continues throughout.\n\nnon_diegetic_music:\nN/A",
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+       "50",
+       0
+      ],
+      "ref_images.ref_image_1": [
+       "51",
+       0
+      ],
+      "ref_images.ref_image_2": [
+       "52",
+       0
+      ],
+      "ref_images.ref_image_3": [
+       "53",
+       0
+      ],
+      "ref_images.ref_image_4": [
+       "54",
+       0
+      ],
+      "ref_images.ref_image_5": [
+       "55",
+       0
+      ],
+      "source_audio": [
+       "6",
+       1
+      ],
+      "source_hold": [
+       "6",
+       2
+      ],
+      "source_video": [
+       "6",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "extend_after",
+      "width": 640
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "res_multistep"
+     }
+    },
+    "12": {
+     "class_type": "BasicScheduler",
+     "inputs": {
+      "denoise": 1.0,
+      "model": [
+       "5",
+       0
+      ],
+      "scheduler": "simple",
+      "steps": 10
+     }
+    },
+    "13": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "10",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "10",
+       1
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "12",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "16",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000007_t00000010",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "20": {
+     "class_type": "H3SaveHold",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000007_t00000010.hold.safetensors",
+      "latent": [
+       "15",
+       0
+      ]
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "1",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "50": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_front.png"
+     }
+    },
+    "51": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_side.png"
+     }
+    },
+    "52": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ben_front.png"
+     }
+    },
+    "53": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_wide.png"
+     }
+    },
+    "54": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_left.png"
+     }
+    },
+    "55": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_detail.png"
+     }
+    },
+    "6": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000004_t00000006_00001_.mp4",
+      "first": 34,
+      "last": 73
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000007",
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "profile": "singularity",
+     "profile_title": "Singularity v2",
+     "sample_size": [
+      640,
+      352
+     ],
+     "sampler": "res_multistep",
+     "scheduler": "simple",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 10,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "quality": "draft",
+    "saved": {
+     "action": "@Ana carries on.",
+     "camera": "",
+     "cast": [
+      "p00000001",
+      "p00000002",
+      "p00000003"
+     ],
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 2.5,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "take": "t00000010"
+   },
+   "link": {
+    "a": {
+     "clip": "c00000004",
+     "file": "c00000004_t00000006_00001_.mp4",
+     "first": 0,
+     "item": "i00000005",
+     "last": 73,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "handover": 9,
+    "hold": 39,
+    "mode": "extend_after"
+   },
+   "linked_item": "i00000008",
+   "timeline": [
+    {
+     "clip": "c00000004",
+     "id": "i00000005",
+     "in": 0,
+     "out": 64,
+     "start": 0
+    },
+    {
+     "clip": "c00000007",
+     "id": "i00000008",
+     "in": 30,
+     "out": 90,
+     "start": 65
+    }
+   ]
+  },
+  "trimmed_head": {
+   "graph": {
+    "1": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "none",
+      "audio_feather": 8,
+      "audio_hold": "span",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "context_noise": 0.95,
+      "height": 352,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "subject_definitions:\n<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 1> and <Picture 2>.\n<Subject 2> is a tall man with a grey beard and a yellow raincoat in <Picture 3>.\n<Subject 3> is a stone fishing harbour at dusk with red mooring posts in <Picture 4>, <Picture 5> and <Picture 6>.\n\nsummary:\n[reference generation] <Subject 1> approaches.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 2> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 3> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n\ndetailed_description:\nThe target video is in a live-action, cinematic style.\n[Shot 1] <Subject 2> and <Subject 3> appear in the shot. <Subject 1> approaches.\n\noverall_soundscape:\nQuiet natural ambience fits the scene and continues throughout.\n\nnon_diegetic_music:\nN/A",
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+       "50",
+       0
+      ],
+      "ref_images.ref_image_1": [
+       "51",
+       0
+      ],
+      "ref_images.ref_image_2": [
+       "52",
+       0
+      ],
+      "ref_images.ref_image_3": [
+       "53",
+       0
+      ],
+      "ref_images.ref_image_4": [
+       "54",
+       0
+      ],
+      "ref_images.ref_image_5": [
+       "55",
+       0
+      ],
+      "source_audio": [
+       "6",
+       1
+      ],
+      "source_hold": [
+       "6",
+       2
+      ],
+      "source_video": [
+       "6",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "extend_before",
+      "width": 640
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "res_multistep"
+     }
+    },
+    "12": {
+     "class_type": "BasicScheduler",
+     "inputs": {
+      "denoise": 1.0,
+      "model": [
+       "5",
+       0
+      ],
+      "scheduler": "simple",
+      "steps": 10
+     }
+    },
+    "13": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "10",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "10",
+       1
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "12",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "16",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000017_t00000019",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "20": {
+     "class_type": "H3SaveHold",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000017_t00000019.hold.safetensors",
+      "latent": [
+       "15",
+       0
+      ]
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "1",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "50": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_front.png"
+     }
+    },
+    "51": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_side.png"
+     }
+    },
+    "52": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ben_front.png"
+     }
+    },
+    "53": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_wide.png"
+     }
+    },
+    "54": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_left.png"
+     }
+    },
+    "55": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_detail.png"
+     }
+    },
+    "6": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000014_t00000016_00001_.mp4",
+      "first": 17,
+      "last": 56
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000017",
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "profile": "singularity",
+     "profile_title": "Singularity v2",
+     "sample_size": [
+      640,
+      352
+     ],
+     "sampler": "res_multistep",
+     "scheduler": "simple",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 10,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "quality": "draft",
+    "saved": {
+     "action": "@Ana approaches.",
+     "camera": "",
+     "cast": [
+      "p00000011",
+      "p00000012",
+      "p00000013"
+     ],
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 2.5,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "take": "t00000019"
+   },
+   "link": {
+    "a": {
+     "clip": "c00000014",
+     "file": "c00000014_t00000016_00001_.mp4",
+     "first": 17,
+     "item": "i00000015",
+     "last": 124,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "handover": 9,
+    "hold": 39,
+    "mode": "extend_before"
+   },
+   "linked_item": "i00000018",
+   "timeline": [
+    {
+     "clip": "c00000014",
+     "id": "i00000015",
+     "in": 26,
+     "out": 124,
+     "start": 60
+    },
+    {
+     "clip": "c00000017",
+     "id": "i00000018",
+     "in": 0,
+     "out": 60,
+     "start": 0
+    }
+   ]
+  },
+  "trimmed_tail": {
+   "graph": {
+    "1": {
+     "class_type": "UNETLoader",
+     "inputs": {
+      "unet_name": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+      "weight_dtype": "default"
+     }
+    },
+    "10": {
+     "class_type": "H3Take",
+     "inputs": {
+      "align": "av",
+      "anchor": "none",
+      "audio_feather": 8,
+      "audio_hold": "span",
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "checkpoint": "ref2va",
+      "clip": [
+       "2",
+       0
+      ],
+      "context_noise": 0.95,
+      "height": 352,
+      "hold_frames": 39,
+      "keep": 0.0,
+      "length": 90,
+      "mid_frames": "",
+      "prompt": "subject_definitions:\n<Subject 1> is a woman in her thirties with short black hair and a green wool coat in <Picture 1> and <Picture 2>.\n<Subject 2> is a tall man with a grey beard and a yellow raincoat in <Picture 3>.\n<Subject 3> is a stone fishing harbour at dusk with red mooring posts in <Picture 4>, <Picture 5> and <Picture 6>.\n\nsummary:\n[reference generation] <Subject 1> carries on.\n\nretention_analysis:\n<Subject 1> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 2> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n<Subject 3> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained.\n\ndetailed_description:\nThe target video is in a live-action, cinematic style.\n[Shot 1] <Subject 2> and <Subject 3> appear in the shot. <Subject 1> carries on.\n\noverall_soundscape:\nQuiet natural ambience fits the scene and continues throughout.\n\nnon_diegetic_music:\nN/A",
+      "ref_image_size": "match",
+      "ref_images.ref_image_0": [
+       "50",
+       0
+      ],
+      "ref_images.ref_image_1": [
+       "51",
+       0
+      ],
+      "ref_images.ref_image_2": [
+       "52",
+       0
+      ],
+      "ref_images.ref_image_3": [
+       "53",
+       0
+      ],
+      "ref_images.ref_image_4": [
+       "54",
+       0
+      ],
+      "ref_images.ref_image_5": [
+       "55",
+       0
+      ],
+      "source_audio": [
+       "6",
+       1
+      ],
+      "source_hold": [
+       "6",
+       2
+      ],
+      "source_video": [
+       "6",
+       0
+      ],
+      "strength": "hold",
+      "vae": [
+       "3",
+       0
+      ],
+      "video_feather": 0,
+      "video_mode": "extend_after",
+      "width": 640
+     }
+    },
+    "11": {
+     "class_type": "KSamplerSelect",
+     "inputs": {
+      "sampler_name": "res_multistep"
+     }
+    },
+    "12": {
+     "class_type": "BasicScheduler",
+     "inputs": {
+      "denoise": 1.0,
+      "model": [
+       "5",
+       0
+      ],
+      "scheduler": "simple",
+      "steps": 10
+     }
+    },
+    "13": {
+     "class_type": "BasicGuider",
+     "inputs": {
+      "conditioning": [
+       "10",
+       0
+      ],
+      "model": [
+       "9",
+       0
+      ]
+     }
+    },
+    "14": {
+     "class_type": "RandomNoise",
+     "inputs": {
+      "noise_seed": 1234567
+     }
+    },
+    "15": {
+     "class_type": "SamplerCustomAdvanced",
+     "inputs": {
+      "guider": [
+       "13",
+       0
+      ],
+      "latent_image": [
+       "10",
+       1
+      ],
+      "noise": [
+       "14",
+       0
+      ],
+      "sampler": [
+       "11",
+       0
+      ],
+      "sigmas": [
+       "12",
+       0
+      ]
+     }
+    },
+    "16": {
+     "class_type": "VAEDecode",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "3",
+       0
+      ]
+     }
+    },
+    "17": {
+     "class_type": "VAEDecodeAudio",
+     "inputs": {
+      "samples": [
+       "15",
+       0
+      ],
+      "vae": [
+       "4",
+       0
+      ]
+     }
+    },
+    "18": {
+     "class_type": "CreateVideo",
+     "inputs": {
+      "audio": [
+       "17",
+       0
+      ],
+      "fps": 24.0,
+      "images": [
+       "16",
+       0
+      ]
+     }
+    },
+    "19": {
+     "class_type": "SaveVideo",
+     "inputs": {
+      "codec": "auto",
+      "filename_prefix": "h3take_projects/golden/clips/c00000007_t00000009",
+      "format": "auto",
+      "video": [
+       "18",
+       0
+      ]
+     }
+    },
+    "2": {
+     "class_type": "CLIPLoader",
+     "inputs": {
+      "clip_name": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+      "device": "default",
+      "type": "minimax"
+     }
+    },
+    "20": {
+     "class_type": "H3SaveHold",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000007_t00000009.hold.safetensors",
+      "latent": [
+       "15",
+       0
+      ]
+     }
+    },
+    "3": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+     }
+    },
+    "4": {
+     "class_type": "VAELoader",
+     "inputs": {
+      "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+     }
+    },
+    "5": {
+     "class_type": "MiniMaxH3SigmaShift",
+     "inputs": {
+      "model": [
+       "1",
+       0
+      ],
+      "shift_audio": 3.0,
+      "shift_video": 12.0
+     }
+    },
+    "50": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_front.png"
+     }
+    },
+    "51": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ana_side.png"
+     }
+    },
+    "52": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/ben_front.png"
+     }
+    },
+    "53": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_wide.png"
+     }
+    },
+    "54": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_left.png"
+     }
+    },
+    "55": {
+     "class_type": "H3LoadStill",
+     "inputs": {
+      "file": "h3take_projects/golden/assets/harbour_detail.png"
+     }
+    },
+    "6": {
+     "class_type": "H3LoadClip",
+     "inputs": {
+      "file": "h3take_projects/golden/clips/c00000004_t00000006_00001_.mp4",
+      "first": 51,
+      "last": 90
+     }
+    },
+    "9": {
+     "class_type": "H3LivePreview",
+     "inputs": {
+      "audio_vae": [
+       "4",
+       0
+      ],
+      "folder": "h3take_projects/golden/preview",
+      "model": [
+       "5",
+       0
+      ]
+     }
+    }
+   },
+   "job": {
+    "clip": "c00000007",
+    "models": {
+     "audio_vae": "minimax_h3_audio_vae_fp32.safetensors",
+     "checkpoint": "ref2va",
+     "profile": "singularity",
+     "profile_title": "Singularity v2",
+     "sample_size": [
+      640,
+      352
+     ],
+     "sampler": "res_multistep",
+     "scheduler": "simple",
+     "shift": 12.0,
+     "shift_audio": 3.0,
+     "steps": 10,
+     "text_encoder": "qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors",
+     "unet": "Minimax-h3_Singularity_ref2va_v2_pruned_int8.safetensors",
+     "vae": "minimax_h3_video_vae_fp16.safetensors"
+    },
+    "quality": "draft",
+    "saved": {
+     "action": "@Ana carries on.",
+     "camera": "",
+     "cast": [
+      "p00000001",
+      "p00000002",
+      "p00000003"
+     ],
+     "dialogue": "",
+     "mid_guides": null,
+     "motion": null,
+     "music": "",
+     "seconds": 2.5,
+     "sound": "",
+     "speaker": "",
+     "sprite": null,
+     "style_markers": null,
+     "track": null
+    },
+    "seed": 1234567,
+    "take": "t00000009"
+   },
+   "link": {
+    "a": {
+     "clip": "c00000004",
+     "file": "c00000004_t00000006_00001_.mp4",
+     "first": 0,
+     "item": "i00000005",
+     "last": 90,
+     "subfolder": "h3take_projects/golden/clips"
+    },
+    "handover": 9,
+    "hold": 39,
+    "mode": "extend_after"
+   },
+   "linked_item": "i00000008",
+   "timeline": [
+    {
+     "clip": "c00000004",
+     "id": "i00000005",
+     "in": 0,
+     "out": 81,
+     "start": 0
+    },
+    {
+     "clip": "c00000007",
+     "id": "i00000008",
+     "in": 30,
+     "out": 90,
+     "start": 81
+    }
+   ]
+  }
+ },
+ "scenario": "trimmed_source_joins"
+}

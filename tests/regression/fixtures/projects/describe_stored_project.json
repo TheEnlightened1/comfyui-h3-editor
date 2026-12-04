@@ -1,0 +1,387 @@
+{
+ "audio_tracks": {},
+ "bins": [
+  {
+   "clips": 1,
+   "id": "b00000034",
+   "name": "Harbour"
+  }
+ ],
+ "cast": [
+  {
+   "description": "a woman in her thirties with short black hair and a green wool coat",
+   "id": "p00000005",
+   "name": "Ana",
+   "picture": true,
+   "pictures": 2,
+   "voice": true
+  },
+  {
+   "description": "a tall man with a grey beard and a yellow raincoat",
+   "id": "p00000006",
+   "name": "Ben",
+   "picture": true,
+   "pictures": 1,
+   "voice": false
+  },
+  {
+   "description": "a stone fishing harbour at dusk with red mooring posts",
+   "id": "p00000007",
+   "name": "Harbour",
+   "picture": true,
+   "pictures": 3,
+   "voice": false
+  }
+ ],
+ "checkpoints": [
+  {
+   "id": "m_sing13",
+   "sampler": "res_multistep",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 10,
+    "final": 20
+   },
+   "title": "Singularity v1.3 (synthetic)",
+   "unet": "golden/singularity_v13_synthetic.safetensors"
+  },
+  {
+   "id": "m_h3tuned",
+   "sampler": "euler",
+   "scheduler": "beta57",
+   "steps": {
+    "draft": 8,
+    "final": 16
+   },
+   "title": "Tuned H3 (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "id": "m_fixed",
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 6
+   },
+   "title": "On pi-H3 settings (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "id": "m_nolora",
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 8
+   },
+   "title": "LightX2V without LoRA (synthetic)",
+   "unet": "golden/custom_synthetic.safetensors"
+  },
+  {
+   "id": "m_hfbase",
+   "sampler": "euler",
+   "scheduler": "simple",
+   "steps": {
+    "draft": 4,
+    "final": 8
+   },
+   "title": "On HyperFlow settings (synthetic)",
+   "unet": "golden/singularity_v13_synthetic.safetensors"
+  }
+ ],
+ "clips": [
+  {
+   "action": "@Ana walks beside @Ben along @Harbour and stops at a mooring post.",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "dialogue": "We should go before the tide turns.",
+   "frames": 124,
+   "id": "c00000008",
+   "name": "Quay",
+   "quality": "final",
+   "seconds": 5.0,
+   "speaker": "@Ana",
+   "state": "final",
+   "take": "t00000011",
+   "take_seed": 1234567,
+   "takes": 2
+  },
+  {
+   "action": "Rain starts to fall over the empty quay.",
+   "frames": 124,
+   "id": "c00000012",
+   "name": "Rain",
+   "quality": "draft",
+   "seconds": 5.0,
+   "state": "draft",
+   "take": "t00000014",
+   "take_seed": 1234567,
+   "takes": 1
+  },
+  {
+   "action": "@Ana walks on.",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "frames": 141,
+   "id": "c00000015",
+   "link": "extend_after",
+   "name": "After Quay",
+   "quality": "draft",
+   "seconds": 4.25,
+   "state": "draft",
+   "take": "t00000017",
+   "take_seed": 1234567,
+   "takes": 1
+  },
+  {
+   "action": "@Ben follows.",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "frames": 141,
+   "id": "c00000018",
+   "link": "extend_after",
+   "name": "After After Quay",
+   "quality": "draft",
+   "seconds": 4.25,
+   "state": "draft",
+   "take": "t00000020",
+   "take_seed": 1234567,
+   "takes": 1
+  },
+  {
+   "action": "The camera drifts out into the rain.",
+   "cast": [
+    "p00000005",
+    "p00000006",
+    "p00000007"
+   ],
+   "frames": 192,
+   "id": "c00000021",
+   "link": "bridge",
+   "name": "Bridge from After After Quay",
+   "quality": "draft",
+   "seconds": 6.375,
+   "state": "draft",
+   "take": "t00000023",
+   "take_seed": 1234567,
+   "takes": 1
+  },
+  {
+   "action": "A keeper walks to the window and looks out at the sea.",
+   "frames": 124,
+   "id": "c00000025",
+   "name": "Own settings",
+   "profile": "m_sing13",
+   "quality": "draft",
+   "seconds": 5.0,
+   "state": "draft",
+   "take": "t00000027",
+   "take_seed": 1234567,
+   "takes": 1
+  },
+  {
+   "action": "",
+   "footage": true,
+   "frames": 124,
+   "id": "c00000028",
+   "name": "Footage",
+   "quality": "footage",
+   "seconds": 5.167,
+   "state": "footage",
+   "take": "f1",
+   "take_seed": null,
+   "takes": 1
+  },
+  {
+   "action": "",
+   "id": "c00000030",
+   "motion": {
+    "mode": "replace",
+    "source": "c00000028",
+    "style": "preserve"
+   },
+   "name": "Motion · Footage",
+   "seconds": 5.0,
+   "state": "not rendered",
+   "takes": 0
+  },
+  {
+   "action": "A keeper walks to the window and looks out at the sea.",
+   "bin": "b00000034",
+   "id": "c00000032",
+   "mid_guides": [
+    {
+     "file": "guide.png",
+     "frame": 48,
+     "subfolder": "h3take_projects/golden/assets"
+    }
+   ],
+   "name": "Not rendered",
+   "seconds": 5.0,
+   "state": "not rendered",
+   "takes": 0
+  }
+ ],
+ "effects": [],
+ "format": "16:9",
+ "fps": 24,
+ "frames": 1075,
+ "gaps": [],
+ "language": "English",
+ "length": "00:44:19",
+ "loras": [
+  {
+   "file": "golden/style_a.safetensors",
+   "on": true,
+   "strength": 0.8
+  },
+  {
+   "file": "golden/detail_b.safetensors",
+   "on": true,
+   "strength": 0.5
+  },
+  {
+   "file": "golden/off_c.safetensors",
+   "on": false,
+   "strength": 1.0
+  },
+  {
+   "file": "golden/not_installed.safetensors",
+   "on": true,
+   "strength": 1.0
+  }
+ ],
+ "name": "Golden",
+ "notes": [],
+ "patches": [],
+ "profile": "singularity",
+ "rendering": [],
+ "revision": 0,
+ "sizes": {
+  "draft": {
+   "height": 352,
+   "name": "small",
+   "width": 640
+  },
+  "final": {
+   "height": 768,
+   "name": "full",
+   "width": 1344
+  }
+ },
+ "sounds": [
+  {
+   "at": "00:00:00",
+   "end": 1008,
+   "gain": 1.0,
+   "lane": 0,
+   "name": "Sound 1",
+   "offset": 0.0,
+   "sound": "s00000035",
+   "start": 0
+  }
+ ],
+ "style": "Live-action, cinematic",
+ "timeline": [
+  {
+   "at": "00:00:00",
+   "clip": "c00000008",
+   "end": 115,
+   "in": 0,
+   "item": "i00000009",
+   "name": "Quay",
+   "out": 115,
+   "start": 0
+  },
+  {
+   "at": "00:04:19",
+   "clip": "c00000015",
+   "end": 217,
+   "in": 30,
+   "item": "i00000016",
+   "name": "After Quay",
+   "out": 132,
+   "start": 115
+  },
+  {
+   "at": "00:09:01",
+   "clip": "c00000018",
+   "end": 319,
+   "in": 30,
+   "item": "i00000019",
+   "name": "After After Quay",
+   "out": 132,
+   "start": 217
+  },
+  {
+   "at": "00:13:07",
+   "clip": "c00000021",
+   "end": 468,
+   "in": 30,
+   "item": "i00000022",
+   "name": "Bridge from After After Quay",
+   "out": 179,
+   "start": 319
+  },
+  {
+   "at": "00:19:12",
+   "clip": "c00000012",
+   "end": 583,
+   "in": 9,
+   "item": "i00000013",
+   "name": "Rain",
+   "out": 124,
+   "start": 468
+  },
+  {
+   "at": "00:24:07",
+   "clip": "c00000025",
+   "end": 707,
+   "in": 0,
+   "item": "i00000026",
+   "name": "Own settings",
+   "out": 124,
+   "start": 583
+  },
+  {
+   "at": "00:29:11",
+   "clip": "c00000028",
+   "end": 831,
+   "in": 0,
+   "item": "i00000029",
+   "name": "Footage",
+   "out": 124,
+   "start": 707
+  },
+  {
+   "at": "00:34:15",
+   "clip": "c00000030",
+   "end": 951,
+   "in": 0,
+   "item": "i00000031",
+   "name": "Motion · Footage",
+   "out": 120,
+   "start": 831
+  },
+  {
+   "at": "00:39:15",
+   "clip": "c00000032",
+   "end": 1075,
+   "in": 0,
+   "item": "i00000033",
+   "name": "Not rendered",
+   "out": 124,
+   "start": 951
+  }
+ ]
+}
