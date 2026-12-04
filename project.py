@@ -1397,9 +1397,10 @@ def frame_of(clip, side):
 
 
 def has_references(project, clip):
-    """Does the clip show a cast picture, pin a first or last frame, or speak with a cast voice."""
+    """Does the clip show a cast picture, pin a first or last frame, speak with a cast voice, or take a reference video."""
     return bool(clip_cast(project, clip) or frame_of(clip, "first") or frame_of(clip, "last")
-                or clip_voice(project, clip) or (clip.get("sprite") is not None and not clip["sprite"].get("motion")))
+                or clip_voice(project, clip) or clip.get("ref_videos")
+                or (clip.get("sprite") is not None and not clip["sprite"].get("motion")))
 
 
 def clip_prompt(project, clip):
@@ -1414,8 +1415,10 @@ def clip_prompt(project, clip):
     shown = cast_pictures(project, clip)
     cast = [dict(member, picture_count=len(pictures)) for member, pictures in shown]
     chosen = clip.get("cast") or []
-    action = name_unpictured(clip.get("action", ""), [m for m in project.get("cast", [])
-                                                      if m["id"] in chosen and m.get("refmod") and not m.get("file")])
+    unpictured = [m for m in project.get("cast", []) if m["id"] in chosen and m.get("refmod") and not m.get("file")]
+    action = name_unpictured(clip.get("action", ""), unpictured)
+    videos = [dict(row, note=name_unpictured(row.get("note", ""), unpictured))
+              for row in clean_ref_videos(clip.get("ref_videos"))]
     voice = clip_voice(project, clip)
     is_sprite = clip.get("sprite") is not None
     sprite_cfg = sprite.settings(clip["sprite"]) if is_sprite else None
@@ -1439,7 +1442,8 @@ def clip_prompt(project, clip):
         return compose_reference_prompt(
             style, action, subjects=cast,
             first_frame=bool(frame_of(clip, "first") or auto_pin or sp_pin),
-            last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner, **fields,
+            last_frame=bool(frame_of(clip, "last") or auto_pin) or arrives_on_pin(clip.get("link")), voice=owner,
+            videos=videos, **fields,
         )
     return compose_prompt(style, action, **fields)
 
@@ -2070,6 +2074,49 @@ def wire_motion_plate(graph, motion):
     graph["18"]["inputs"]["images"] = ["250", 0]
 
 
+def wire_ref_videos(graph, clip, length, available=None, sprite=False, motion=False):
+    """Hand a clip's reference videos to H3 Take's reference video inputs, picture only, <Video 1> first.
+
+    Extensions and bridges hold their own sources through other inputs, which this leaves alone. Whatever cannot
+    be done with these references is refused in words: nothing is dropped, and no other input is written over.
+    """
+    rows = clean_ref_videos(clip.get("ref_videos"))
+    if not rows:
+        return
+    name = clip.get("name") or "this clip"
+    take = graph["10"]["inputs"]
+    if sprite:
+        raise ValueError("Sprite Draft gives H3 its own motion guide as <Video 1>. Remove the reference videos from "
+                         "%s to render it as a sprite" % name)
+    if motion:
+        raise ValueError("Motion transfer gives H3 its own source as <Video 1>. Remove the reference videos from "
+                         "%s, or turn Motion transfer off" % name)
+    if any(key.startswith("ref_videos.") for key in take):
+        raise ValueError("%s already uses H3's reference video inputs. Remove its reference videos" % name)
+    if take["checkpoint"] != "ref2va":
+        raise ValueError("reference videos need a ref2va model, and this project's hybrid model is set to %s. "
+                         "Set it to ref2va, or remove the reference videos from %s" % (take["checkpoint"], name))
+    unet = graph["1"]["inputs"].get("unet_name")  # a hybrid loader names its two files, which are checked above
+    if unet and available is not None and not pick_file([unet.replace("\\", "/")], available):
+        raise ValueError("reference videos render on the ref2va model %s, which is not installed in "
+                         "models/diffusion_models" % unet)
+    words = " ".join([str(clip.get(key) or "") for key in ("action", "camera", "sound", "music")]
+                     + [row.get("note", "") for row in rows])
+    for number in re.findall(r"<\s*video\s*(\d+)\s*>", words, flags=re.IGNORECASE):
+        if not 1 <= int(number) <= len(rows):
+            raise ValueError("%s mentions <Video %s>, but it has %s reference video%s"
+                             % (name, number, len(rows), "" if len(rows) == 1 else "s"))
+    for index, row in enumerate(rows):
+        # H3 cuts a reference to the take's length, so frames past that are not decoded. H3 Load Clip reads
+        # two seconds at least.
+        used = max(REF_VIDEO_FRAMES[0], min(row["out"] - row["in"], length))
+        node = str(REF_VIDEO_NODE + index)
+        graph[node] = {"class_type": "H3LoadClip", "inputs": {
+            "file": "/".join(filter(None, (row["subfolder"], row["file"]))),
+            "first": row["in"], "last": row["in"] + used, "reference_only": True}}
+        take["ref_videos.ref_video_%s" % index] = [node, 0]
+
+
 def render_graph(project, folder, clip, take, quality, seed, available=None, patches=None, finish=None, edit=None,
                  finish_window=None, check_cache=None):
     """One clip as a ComfyUI graph, saved as its own file in the project.
@@ -2406,6 +2453,7 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
                 graph[node] = still_node(asset, **sprite_still)
                 take_inputs["ref_images.ref_image_%s" % index] = [node, 0]
                 index += 1
+    wire_ref_videos(graph, clip, length, available, sprite=bool(config), motion=bool(active_motion))
     voice = clip_voice(project, clip)
     if voice:
         sound = voice["voice"]
@@ -3544,7 +3592,8 @@ HOLD = 39
 HANDOVER = 9
 MERGE_FRAMES = 63
 CLIP_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "seed",
-               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion")
+               "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion",
+               "ref_videos")
 TEXT_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
 PROJECT_FIELDS = ("style", "format", "language", "profile", "loras", "patches", "hybrid", "realism", "checkpoints", "text_encoder", "text_projection", "text_conditioner",
                   "vae", "audio_vae", "sizes")
@@ -3582,6 +3631,16 @@ END_HOLD = 22
 BRIDGE_SECONDS = 6.375
 LINK_TITLES = {"extend_after": "After ", "extend_before": "Before ", "bridge": "Bridge from ", "merge": "Merge from "}
 SAVED_FIELDS = ("action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "track", "style_markers", "mid_guides", "sprite", "motion")
+# Fields a take records only when its clip has them, so the takes of every other shot stay as they were.
+OPTIONAL_SAVED_FIELDS = ("ref_videos",)
+# Reference videos: footage a shot may take movement from, apart from anything it extends or bridges. They go to
+# H3 Take's own reference video inputs, picture only. A clip without the ref_videos key renders as it always did.
+REF_VIDEO_LIMIT = 3                       # H3 Take has three reference video inputs
+REF_VIDEO_FRAMES = (2 * FPS, 15 * FPS)    # what H3 Load Clip reads as a video reference
+REF_VIDEO_PURPOSES = ("motion", "custom")
+REF_VIDEO_NOTE = 400
+REF_VIDEO_FILES = (".mp4", ".mov", ".webm", ".mkv", ".m4v", ".avi")
+REF_VIDEO_NODE = 280                      # their loaders in a render graph, 280 to 282
 
 
 def new_id(prefix):
@@ -3707,6 +3766,76 @@ def clean_asset(value, what):
     return {"file": value["file"], "subfolder": str(value.get("subfolder") or "")}
 
 
+def clean_ref_videos(value):
+    """A clip's reference videos, validated, in the order the prompt numbers them. Empty when it has none.
+
+    Each is a video file and the frames of it to use, in and out at 24 fps, with a purpose: "motion" for movement
+    only, or "custom" with a note saying what it is for. camera asks a motion reference for its camera movement too.
+    """
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise ValueError("ref_videos must be a list of videos, each with file, subfolder, in and out")
+    if len(value) > REF_VIDEO_LIMIT:
+        raise ValueError("a shot takes up to %s reference videos" % REF_VIDEO_LIMIT)
+    shortest, longest = REF_VIDEO_FRAMES
+    rows = []
+    for number, row in enumerate(value, 1):
+        what = "reference video %s" % number
+        if not isinstance(row, dict):
+            raise ValueError("%s needs a file, and a subfolder if it has one" % what)
+        asset = clean_asset(row, what)
+        if not asset["file"].lower().endswith(REF_VIDEO_FILES):
+            raise ValueError("%s must be a video file (%s)" % (what, ", ".join(REF_VIDEO_FILES)))
+        first, last = row.get("in"), row.get("out")
+        if type(first) is not int or type(last) is not int or first < 0 or last <= first:
+            raise ValueError("%s needs whole in and out frame numbers, in before out" % what)
+        if not shortest <= last - first <= longest:
+            raise ValueError("%s selects %.2f seconds. A reference video is %s to %s seconds"
+                             % (what, (last - first) / float(FPS), shortest // FPS, longest // FPS))
+        frames = row.get("frames")
+        if frames is not None and (type(frames) is not int or frames < 0):
+            raise ValueError("%s has a frame count that is not a whole number" % what)
+        if frames and last > frames:
+            raise ValueError("%s ends at frame %s, but its video has %s frames" % (what, last, frames))
+        purpose = row.get("purpose") or "motion"
+        if purpose not in REF_VIDEO_PURPOSES:
+            raise ValueError("%s: purpose must be one of %s" % (what, ", ".join(REF_VIDEO_PURPOSES)))
+        note = row.get("note") or ""
+        if not isinstance(note, str):
+            raise ValueError("%s: note must be text" % what)
+        if len(note) > REF_VIDEO_NOTE:
+            raise ValueError("%s: keep the note to %s characters" % (what, REF_VIDEO_NOTE))
+        if purpose == "custom" and not note.strip():
+            raise ValueError("%s has a custom purpose: write a note saying what it is for" % what)
+        camera = row.get("camera", False)
+        if not isinstance(camera, bool):
+            raise ValueError("%s: camera must be true or false" % what)
+        kept = dict(asset, **{"in": first, "out": last, "purpose": purpose})
+        if frames:
+            kept["frames"] = frames
+        for key in ("clip", "take"):
+            if isinstance(row.get(key), str) and row[key]:
+                kept[key] = row[key]
+        if note.strip():
+            kept["note"] = note
+        if camera and purpose == "motion":
+            kept["camera"] = True
+        # Keys stay in the order they came, and the note as typed, so a save hands the editor back its own rows
+        # and the field being typed in is not rebuilt under it.
+        cleaned = {key: kept[key] for key in row if key in kept}
+        cleaned.update({key: value for key, value in kept.items() if key not in cleaned})
+        rows.append(cleaned)
+    return rows
+
+
+def saved_fields(clip):
+    """What a take records of the clip it was queued from."""
+    saved = {key: copy.deepcopy(clip.get(key)) for key in SAVED_FIELDS}
+    saved.update({key: copy.deepcopy(clip[key]) for key in OPTIONAL_SAVED_FIELDS if clip.get(key)})
+    return saved
+
+
 def clean_mid_guides(clip, length=None):
     """Validated authored guides in source-frame order. Linked shots reserve their held frames."""
     rows = clip.get("mid_guides")
@@ -3773,6 +3902,9 @@ def clean_clip_fields(fields):
         out["track"] = clean_track(out["track"])
     if "motion" in out:
         out["motion"] = clean_motion_field(out["motion"])
+    if "ref_videos" in out:
+        # An empty list means none, and none is stored as no key at all.
+        out["ref_videos"] = clean_ref_videos(out["ref_videos"]) or None
     if out.get("profile") is not None and not isinstance(out["profile"], str):
         raise ValueError("profile is a profile id, or null for the project's")
     if "bin" in out and out["bin"] is not None and not isinstance(out["bin"], str):
@@ -4031,10 +4163,12 @@ def update_clip(project, clip_id, fields):
     before = planned_frames(clip)
     if fields.get("sprite") and (clip.get("link") or clip.get("kind") == "footage"):
         raise ValueError("Sprite Draft needs an independent generated shot")
+    if fields.get("ref_videos") and clip.get("kind") == "footage":
+        raise ValueError("reference videos belong to generated clips. Extend or bridge this footage and attach them there")
     if "mid_guides" in fields or (("seconds" in fields or "sprite" in fields) and clip.get("mid_guides")):
         fields["mid_guides"] = clean_mid_guides(dict(clip, **fields))
     for key, value in fields.items():
-        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion"):
+        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion", "ref_videos"):
             clip.pop(key, None)
         else:
             clip[key] = value
@@ -5410,7 +5544,7 @@ def _plan_edit_finish(project, folder, clip, base_draft, composite_source, exist
         outer.append([edit_out, total])
     merged = merge_ranges([*outer, *existing_final_ranges, [target_in, target_out]])
     job = {"clip": clip_id, "take": take, "quality": "final", "seed": int(seed),
-           "saved": {k: copy.deepcopy(clip.get(k)) for k in SAVED_FIELDS},
+           "saved": saved_fields(clip),
            "models": dict(render_models(graph), profile=render_profile(work_project, available, work_clip, "final")[0],
                           profile_title=render_profile(work_project, available, work_clip, "final")[1]["title"],
                           steps=sigma_steps(graph["12"]),
@@ -5468,6 +5602,10 @@ def _plan_partial_finish(project, folder, clip, base_draft, composite_source, ex
                                                                project.get("style", ""))
         if slice_clip.get("track"):
             slice_clip["track"] = dict(slice_clip["track"], **{"from": float(slice_clip["track"].get("from") or 0) + grid_in / float(FPS)})
+        if slice_clip.get("ref_videos"):
+            # A window that starts later in the take starts as far into each reference, keeping two seconds of it.
+            slice_clip["ref_videos"] = [dict(row, **{"in": min(row["in"] + grid_in, row["out"] - REF_VIDEO_FRAMES[0])})
+                                        for row in clean_ref_videos(slice_clip["ref_videos"])]
         graph = render_graph(project, folder, slice_clip, take, "final", int(seed), available, patches,
                              finish=base_draft, finish_window=(grid_in, grid_len))
         trim_start = req_in - grid_in
@@ -5483,7 +5621,7 @@ def _plan_partial_finish(project, folder, clip, base_draft, composite_source, ex
 
     merged = merge_ranges([*existing_final_ranges, [req_in, req_out]])
     job = {"clip": clip_id, "take": take, "quality": "final", "seed": int(seed),
-           "saved": {k: copy.deepcopy(clip.get(k)) for k in SAVED_FIELDS},
+           "saved": saved_fields(clip),
            "models": dict(render_models(graph), profile=render_profile(project, available, profile_clip, "final")[0],
                           profile_title=render_profile(project, available, profile_clip, "final")[1]["title"],
                           steps=sigma_steps(graph["12"]),
@@ -5607,7 +5745,7 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
     take = new_id("t")
     graph = render_graph(project, folder, clip, take, quality, int(seed), available, patches, finish, edit,
                          check_cache=check_cache)
-    saved = {k: copy.deepcopy(clip.get(k)) for k in SAVED_FIELDS}
+    saved = saved_fields(clip)
     if original.get("motion"):
         saved["motion"] = copy.deepcopy(original["motion"])
     job = {"clip": clip_id, "take": take, "quality": quality, "seed": int(seed),
@@ -5642,7 +5780,7 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
         job["edit"] = edit
         if not ("36" in graph and edit["in"] == 0 and edit["out"] == source["frames"]):
             job["size"] = list(take_size(project, source))
-        job["saved"] = {k: copy.deepcopy(original.get(k)) for k in SAVED_FIELDS}
+        job["saved"] = saved_fields(original)
         if source.get("source"):
             job["source"] = source["source"]
     return job, graph
@@ -5758,6 +5896,14 @@ def merge_editor_save(base, mine, current):
             clip["motion"] = clean_motion_field(clip["motion"])
         if "mid_guides" in clip:
             clip["mid_guides"] = clean_mid_guides(clip)
+        if "ref_videos" in clip:
+            rows = clean_ref_videos(clip["ref_videos"])
+            if rows and clip.get("kind") == "footage":
+                raise ValueError("reference videos belong to generated clips")
+            if rows:
+                clip["ref_videos"] = rows
+            else:
+                del clip["ref_videos"]
         stored = existing.get(clip["id"])
         if stored is None:
             continue
@@ -6035,6 +6181,8 @@ def describe(project):
             entry["sprite_sheet"] = take["sprite"]
         if clip.get("mid_guides"):
             entry["mid_guides"] = clip["mid_guides"]
+        if clip.get("ref_videos"):
+            entry["ref_videos"] = clip["ref_videos"]
         for name in ("speaker", "dialogue", "cast"):
             if clip.get(name):
                 entry[name] = clip[name]

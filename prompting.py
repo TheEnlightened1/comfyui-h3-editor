@@ -54,13 +54,39 @@ def tag_subjects(text, subjects):
     return text
 
 
+def video_reference(number, video, subjects):
+    """One reference video's definition and retention lines. A motion reference is followed for movement alone;
+    a custom one for whatever its note says. These are instructions to the model: it still sees the whole video.
+    """
+    tag = "<Video %s>" % number
+    note = " ".join(tag_subjects(video.get("note") or "", subjects).split())
+    if note and note[-1] not in ".!?":
+        note += "."
+    if video.get("purpose") == "custom":
+        return ("%s is a reference video. %s" % (tag, note),
+                "%s: reference - used only as defined above." % tag)
+    camera = bool(video.get("camera"))
+    shows = "It shows the body movement, physical actions, gestures and timing to perform"
+    shows += ", and the camera movement to follow." if camera else "."
+    followed = "body movement, physical actions, gestures, choreography%s" % (
+        ", timing and camera movement" if camera else " and timing")
+    return (" ".join(filter(None, ["%s is a movement reference." % tag, shows, note])),
+            "%s: reference - only its %s are followed. Its people, faces, clothing, setting, lighting and visual "
+            "style are not copied; the target video keeps its own characters, clothing, environment and lighting."
+            % (tag, followed))
+
+
 def compose_reference_prompt(style, action, subjects=(), first_frame=False, last_frame=False,
-                             camera="", speaker="", dialogue="", sound="", music="", language="English", voice=None):
+                             camera="", speaker="", dialogue="", sound="", music="", language="English", voice=None,
+                             videos=()):
     """A take with references: the six sections of the full-reference guide.
 
     Picture numbers follow H3 Take: first frame, last frame, then references.
     subjects are dicts with a name and a description. voice says whose timbre <Audio 1> carries:
     {"subject": N} for a subject in the shot, or {"description": "..."} for an unseen voice.
+    videos are reference videos in the order H3 Take is given them, <Video 1> first: dicts with a
+    purpose, "motion" or "custom", a note, and camera for a motion reference that leads the camera too.
+    They carry no sound, so they leave the <Audio j> numbers alone.
     """
     subjects = list(subjects)
     picture = 0
@@ -90,6 +116,11 @@ def compose_reference_prompt(style, action, subjects=(), first_frame=False, last
         who = (subject.get("description") or subject["name"]).strip().rstrip(".")
         definitions.append("<Subject %s> is %s in %s." % (number, who, where))
         retention.append("<Subject %s> (appears in [Shot 1]): fully_preserved - their identity and appearance are retained." % number)
+    videos = list(videos)
+    for number, video in enumerate(videos, 1):
+        defined, kept = video_reference(number, video, subjects)
+        definitions.append(defined)
+        retention.append(kept)
 
     voiced = bool(voice) and bool(dialogue.strip())
     if voiced:
@@ -103,6 +134,8 @@ def compose_reference_prompt(style, action, subjects=(), first_frame=False, last
         tasks.append("keyframe completion")
     if subjects:
         tasks.append("reference generation")
+    if videos:
+        tasks.append("video reference")
     if voiced:
         tasks.append("audio reference")
     body = tag_subjects(action.strip(), subjects)
@@ -113,6 +146,12 @@ def compose_reference_prompt(style, action, subjects=(), first_frame=False, last
     lead = ""
     if missing:
         lead = " and ".join(missing) + (" appears in the shot. " if len(missing) == 1 else " appear in the shot. ")
+    # A motion reference the action does not mention is still tied to what happens.
+    unnamed = ["<Video %s>" % number for number, video in enumerate(videos, 1)
+               if video.get("purpose") != "custom" and "<Video %s>" % number not in body]
+    if unnamed:
+        listed = unnamed[0] if len(unnamed) == 1 else ", ".join(unnamed[:-1]) + " and " + unnamed[-1]
+        lead += "The movement follows %s. " % listed
     shot = lead + body
     if first_tag:
         shot = "The shot begins from %s. %s" % (first_tag, shot)

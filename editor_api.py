@@ -3185,6 +3185,15 @@ def check_motion_cache(source_info, character, motion):
     return hits
 
 
+def check_reference_videos(graph):
+    """A reference video whose file has gone is refused before anything is queued, in words."""
+    for index in range(store.REF_VIDEO_LIMIT):
+        node = graph.get(str(store.REF_VIDEO_NODE + index))
+        if node and not os.path.isfile(_output_rel_path(node["inputs"]["file"])):
+            raise ValueError("reference video %s (%s) is missing from the output folder. Attach it again, or remove it"
+                             % (index + 1, os.path.basename(node["inputs"]["file"])))
+
+
 async def start_render(data, folder, clip_id, quality, seed=None, client_id=None, detail=None, upscaler=None,
                        patches=None, edit=None, part=None):
     """Queue one render. patches is the installed patch nodes, for a batch that has read them already."""
@@ -3192,6 +3201,7 @@ async def start_render(data, folder, clip_id, quality, seed=None, client_id=None
                                    installed_patches() if patches is None else patches, edit, part=part,
                                    has_latents=take_has_latents, detect_style=detect_motion_style,
                                    check_cache=check_motion_cache)
+    check_reference_videos(graph)
     job["id"] = await queue_prompt(graph, client_id)
     store.add_pending(data, job)
     return job
@@ -3298,11 +3308,12 @@ async def operations(request):
                     results.append(catalog_op(work, folder, op, names, catalog))
                 elif kind == "render":
                     clip_id = store._resolve(op.get("clip"), names, "clip")
-                    planned, _ = store.plan_render(copy.deepcopy(work), folder, clip_id, op.get("quality") or "draft",
-                                                   op.get("seed"), available_models(), op.get("detail"), op.get("upscaler"),
-                                                   patches, op.get("edit"), part=op.get("part"),
-                                                   has_latents=take_has_latents, detect_style=detect_motion_style,
-                                                   check_cache=check_motion_cache)
+                    planned, graph = store.plan_render(copy.deepcopy(work), folder, clip_id, op.get("quality") or "draft",
+                                                       op.get("seed"), available_models(), op.get("detail"),
+                                                       op.get("upscaler"), patches, op.get("edit"), part=op.get("part"),
+                                                       has_latents=take_has_latents, detect_style=detect_motion_style,
+                                                       check_cache=check_motion_cache)
+                    check_reference_videos(graph)
                     later.append((index, op, clip_id, planned.get("loads") or planned["models"]["unet"]))
                     results.append(None)
                 elif kind == "cancel":
