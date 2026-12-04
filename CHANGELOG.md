@@ -5,6 +5,13 @@ What changed in each release of H3 Editor, newest first. Versions follow
 version can change how projects or the API behave, and the entry says so.
 Each release is a tag on GitHub, `v` followed by the version.
 
+## Unreleased, in the fork TheEnlightened1/comfyui-h3-editor
+
+Modified from upstream 0.18.1 (`171ded8`), 2026-12-05.
+
+- **Independent reference videos.** A generated shot takes up to three videos of 2 to 15 seconds as movement guidance, apart from the footage it extends or bridges. Add them under **Reference videos** on the Shot tab, from a take in the project or an imported file. Each is for movement only, with camera movement if ticked, or custom, with a note. No sound is taken from them, and no pose or ControlNet files are needed. The model sees the whole video, so movement and appearance may not separate cleanly. Not yet tried on a GPU. For agents: clip field `ref_videos`.
+- **A regression harness** under `tests/regression` compares the editor's graphs, prompts and stored data with upstream 0.18.1.
+
 ## 0.18.1, 2026-11-29
 
 - **Cleaner sprite cutouts: no light halo.** The backdrop key gave the antialiased pixels at a character's edge full opacity, so a dark outline drawn on white came out with a thin light rim once the cutout stood on green or blue, or on a game's own background. The two pixels next to the backdrop are now read as blends of the backdrop and the character's own colour just inside the edge, which gives them their real opacity and colour. This applies to sprite frames and to plates moved to another backdrop, and costs a few milliseconds a frame.

@@ -115,6 +115,7 @@ the end) and `place` (default true). Returns `{"clip", "item"}`.
 | `seed` | A whole number repeats a result; `null` gives a new one at each render |
 | `first`, `last` | Picture assets the shot starts or ends on exactly. `null` removes one |
 | `mid_guides` | Experimental interior guides for a generated shot. Array of `{"frame":34,"file":"pose.png","subfolder":"h3take_projects/film/assets"}`. Set `[]` to clear. |
+| `ref_videos` | Up to 3 independent reference videos for a generated shot: movement to perform, not footage to extend. See Reference videos below. Set `[]` or `null` to clear. |
 | `track` | A sound asset plus `from`, the second of it at the clip's first frame. The picture is generated to that slice, and the take keeps the exact sound. `null` removes it |
 | `bin` | The id of the bin the clip is filed in. `null` takes it out |
 | `loras` | LoRAs only this clip samples with, as `set_project` `loras` describes. `null` clears them |
@@ -142,6 +143,30 @@ Linked shots also exclude held frames. Up to eight pictures fit, or seven for a 
 already pins its full arrival hold. Shots sharing a source clip share its guides.
 Generating a draft or final saves the authored guides with that take. The model steers
 toward the pictures and may hold or jump near one. Review motion on both sides.
+
+#### Reference videos
+
+`ref_videos` hands H3 footage to take movement from. It is separate from what a linked shot
+extends or bridges, and from motion transfer, and needs no pose or ControlNet files. Each
+entry:
+
+```json
+{"file": "c1_t1_00001_.mp4", "subfolder": "h3take_projects/film/clips", "in": 0, "out": 120,
+ "purpose": "motion", "note": "@Ana moves like the dancer on the left.", "camera": false}
+```
+
+`file` and `subfolder` name a video in the output folder, such as an imported clip's take.
+`in` and `out` are frames at 24 fps, 48 to 360 apart; an optional `frames`, the video's
+length, checks `out`. `purpose` is `"motion"` (the default: body movement, gestures,
+actions and timing only) or `"custom"` (what `note` says; a note is then required). `note`
+holds up to 400 characters. `camera: true` follows a motion reference's camera movement too.
+
+The list's order numbers them `<Video 1>` to `<Video 3>`; write those in `action` to say who
+moves like which. An update replaces the whole list. H3 reads no more of a reference than the
+take's length, then rounds down to 5 + 17k frames. No sound is taken from a reference. The
+render uses the family's ref2va model. It is refused for footage, sprite and motion transfer
+shots, a hybrid model set to fl2va, a missing ref2va model or video file, and a `<Video n>`
+beyond the list. These are instructions to the model, which still sees the whole video.
 
 ### Extra sound
 
