@@ -326,6 +326,18 @@ button:disabled { opacity: 0.42; cursor: default; }
 .mid-guide-add, .mid-guide-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 6px; }
 .mid-guide-add input, .mid-guide-row input { width: 82px; }
 .mid-guide-row .input-picture { width: 82px; height: 54px; }
+.ref-video { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 10px 0; margin-bottom: 10px; }
+.ref-video-head { display: flex; align-items: center; gap: 8px; }
+.ref-video-head b { white-space: nowrap; }
+.ref-video-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12px; }
+.ref-video video { display: block; width: 100%; max-height: 180px; margin: 8px 0; background: #000; }
+.ref-range { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.ref-range .field { margin-bottom: 4px; }
+.ref-read { margin: 0 0 12px; color: var(--muted); font-size: 12px; }
+.ref-warning { margin: 0 0 12px; color: var(--danger); font-size: 12px; }
+.ref-add { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 12px; }
+.ref-add select { flex: 1; min-width: 0; padding: 5px 9px; background-color: var(--room); border: 1px solid var(--line); border-radius: var(--radius); }
+.ref-add select:hover { border-color: var(--line-hi); }
 .screen video { visibility: hidden; z-index: 1; }
 .screen video.show { visibility: visible; }
 .screen video.under { visibility: visible; z-index: 0; }

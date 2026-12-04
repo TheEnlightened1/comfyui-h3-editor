@@ -401,7 +401,10 @@ function placeTakeAsClip(source, takeId, start = sceneEnd()) {
   clip.seed = take.seed ?? clip.seed;
   delete clip.error;
   if (take.saved) restoreTakeFields(clip, take.saved);
-  else delete clip.mid_guides; // Older independent takes predate authored interior guides.
+  else {
+    delete clip.mid_guides; // Older independent takes predate authored interior guides.
+    delete clip.ref_videos; // And reference videos.
+  }
   const range = linkedRange(clip.link, take.frames);
   if (clip.link) {
     // Keep the rendered cut, but stop this copy from changing the original linked edit on re-render.
@@ -6398,6 +6401,8 @@ function drawInspector() {
     line.textContent = clipStatus(clip).text + ", " + clipSeconds(clip);
     const guideSection = $("inspector").querySelector(".mid-guides");
     if (guideSection) updateGuideLimits(guideSection, clip);
+    const refSection = $("inspector").querySelector(".ref-videos");
+    if (refSection) updateRefVideoReads(refSection, clip);
     renderBin();
     save();
   });
@@ -6427,6 +6432,8 @@ function drawInspector() {
   const spriteTake = activeTake(clip);
   if (spriteTake?.sprite && ["shot", "takes"].includes(state.tab)) parts.push(spritePlayback(clip, spriteTake));
   if (state.tab === "shot") {
+    // Motion transfer and Sprite Draft have no room for them, but any left on such a shot must be removable.
+    if ((!clip.motion && !clip.sprite) || clip.ref_videos?.length) parts.push(refVideosSection(clip));
     parts.push(midGuidesSection(clip));
     if (!placed && clip.style_markers?.length) parts.push(styleMarkersSection(clip));
   }
@@ -6604,7 +6611,7 @@ function upscaleControls(clip) {
   return upscale;
 }
 
-const SAVED_FIELDS = ["action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "track", "style_markers", "mid_guides", "sprite", "motion"];
+const SAVED_FIELDS = ["action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "track", "style_markers", "mid_guides", "sprite", "motion", "ref_videos"];
 
 function restoreTakeFields(clip, saved) {
   for (const name of SAVED_FIELDS) {
@@ -6613,6 +6620,8 @@ function restoreTakeFields(clip, saved) {
   if (!saved.sprite) delete clip.sprite;
   if (!saved.motion) delete clip.motion;
   if (!saved.mid_guides?.length) delete clip.mid_guides;
+  // A take records reference videos only when it had them, so none recorded means it had none.
+  if (!saved.ref_videos?.length) delete clip.ref_videos;
 }
 
 function chooseTake(clip, take) {
@@ -6860,6 +6869,16 @@ function takeParamSections(clip, take) {
     value: row.file + " @ " + row.strength,
   }));
   push("RefMods", refmodRows);
+
+  // 7. Reference videos the take was rendered with. A prompt edit renders without the clip's own.
+  if (!take.edit) {
+    push("Reference videos", (take.saved?.ref_videos || []).map((row, idx) => ({
+      key: "ref_video_" + idx,
+      label: "<Video " + (idx + 1) + ">",
+      value: row.file + " · " + (row.in / FPS).toFixed(2) + " to " + (row.out / FPS).toFixed(2) + " s · "
+        + (row.purpose === "custom" ? "custom" : row.camera ? "movement and camera" : "movement"),
+    })));
+  }
 
   return sections;
 }
@@ -8538,6 +8557,302 @@ function midGuidesSection(clip) {
   const section = disclosure("Mid-frame guides (experimental)", guides.length > 0, guides.length ? guides.length + " set" : "", [hint, bar, ...rows], "picture");
   section.classList.add("mid-guides");
   updateGuideLimits(section, clip);
+  return section;
+}
+
+// Reference videos: footage a shot takes movement from, apart from anything it extends or bridges.
+// Mirrors REF_VIDEO_LIMIT, REF_VIDEO_FRAMES, REF_VIDEO_NOTE and REF_VIDEO_FILES in project.py.
+const REF_VIDEO_LIMIT = 3;
+const REF_VIDEO_MIN = 2 * FPS;
+const REF_VIDEO_MAX = 15 * FPS;
+const REF_VIDEO_NOTE = 400;
+const REF_VIDEO_EXT = /\.(mp4|mov|webm|mkv|m4v|avi)$/i;
+
+// How long the next render of a shot is. H3 cuts every reference video to it.
+function refVideoLength(clip) {
+  return clip.link ? linkedFrames(clip.link, clip.seconds) : snapFrames(clip.seconds);
+}
+
+// The frames of a reference H3 reads: ComfyUI cuts it to the take's length, then down to 5 + 17k frames.
+function refVideoRead(row, length) {
+  const frames = Math.min(row.out - row.in, length);
+  return 5 + 17 * Math.max(0, Math.floor((frames - 5) / 17));
+}
+
+function refVideoReadText(row, length) {
+  const read = refVideoRead(row, length);
+  const selected = row.out - row.in;
+  return "H3 reads " + (read / FPS).toFixed(2) + " s (" + read + " frames) from " + (row.in / FPS).toFixed(2) + " s"
+    + (read < selected ? ". The last " + ((selected - read) / FPS).toFixed(2) + " s selected are ignored." : ".");
+}
+
+// Clips whose chosen take can be a reference: a video of two seconds or more, imported footage included.
+function refVideoSources() {
+  return state.project.clips.flatMap((source) => {
+    const take = activeTake(source);
+    return take && take.frames >= REF_VIDEO_MIN && REF_VIDEO_EXT.test(take.file || "") ? [{ source, take }] : [];
+  });
+}
+
+// A new row for a take, keeping what the row it replaces said about it.
+function refVideoRow(source, take, old = null) {
+  const row = { file: take.file, subfolder: take.subfolder || "", in: 0, out: Math.min(take.frames, REF_VIDEO_MAX),
+    purpose: old?.purpose || "motion", frames: take.frames, clip: source.id, take: take.id };
+  if (old?.note) row.note = old.note;
+  if (old?.camera) row.camera = true;
+  return row;
+}
+
+function refVideoName(row) {
+  const source = row.clip ? clipOf(row.clip) : null;
+  const index = source ? source.takes.findIndex((take) => take.id === row.take) : -1;
+  if (index < 0) return row.file;
+  return source.name + (source.takes.length > 1 ? ", take " + (index + 1) : "");
+}
+
+// The range after one end of it is typed in seconds. The other end follows when the range would be too short or long.
+function refVideoRange(row, side, seconds) {
+  const frame = Math.round(seconds * FPS);
+  if (!Number.isFinite(frame) || frame < 0) return { problem: "Type a time in seconds, from 0." };
+  const total = row.frames || Infinity;
+  if (frame > total) return { problem: "This video ends at " + (total / FPS).toFixed(2) + " s." };
+  const span = (length) => Math.max(REF_VIDEO_MIN, Math.min(REF_VIDEO_MAX, length));
+  let first = side === "in" ? frame : row.in;
+  let last = side === "out" ? frame : row.out;
+  const length = last - first;
+  if (length < REF_VIDEO_MIN || length > REF_VIDEO_MAX) {
+    const kept = span(length > REF_VIDEO_MAX ? REF_VIDEO_MAX : row.out - row.in);
+    if (side === "in") last = Math.min(total, first + kept);
+    else first = Math.max(0, last - kept);
+  }
+  if (last - first < REF_VIDEO_MIN || last - first > REF_VIDEO_MAX) return { problem: "A reference video is 2 to 15 seconds." };
+  return { first, last };
+}
+
+// The <Video n> numbers a shot's words mention.
+function refVideoMentions(clip) {
+  const words = [clip.action, clip.camera, clip.sound, clip.music, ...(clip.ref_videos || []).map((row) => row.note)];
+  return [...words.join(" ").matchAll(/<\s*video\s*(\d+)\s*>/gi)].map((found) => Number(found[1]));
+}
+
+// Every change goes to the project's current copy of the clip, which a save may have replaced.
+function changeRefVideos(clipId, folder, change) {
+  const current = clipOf(clipId);
+  if (state.folder !== folder || !current) return false;
+  checkpoint();
+  const rows = structuredClone(current.ref_videos || []);
+  change(rows);
+  if (rows.length) current.ref_videos = rows;
+  else delete current.ref_videos;
+  save();
+  renderInspector();
+  return true;
+}
+
+function removeRefVideo(clipId, folder, index) {
+  const clip = clipOf(clipId);
+  const renumbered = clip && refVideoMentions(clip).some((number) => number > index);
+  if (!changeRefVideos(clipId, folder, (rows) => rows.splice(index, 1))) return;
+  if (renumbered) toast("Check the <Video> numbers in this shot's text: they follow the list.", true, undoAction);
+}
+
+function refVideoCard(clip, row, index, length, folder) {
+  const tag = "<Video " + (index + 1) + ">";
+  const card = document.createElement("div");
+  card.className = "ref-video";
+  const head = document.createElement("div");
+  head.className = "ref-video-head";
+  const number = document.createElement("b");
+  number.textContent = tag;
+  const name = document.createElement("span");
+  name.textContent = refVideoName(row);
+  name.title = row.file;
+  head.append(number, name, iconButton("close", "Remove " + tag, () => removeRefVideo(clip.id, folder, index)));
+
+  const player = document.createElement("video");
+  player.controls = true;
+  player.muted = true;
+  player.preload = "metadata";
+  player.src = assetUrl(row) + "#t=" + (row.in / FPS).toFixed(3) + "," + (row.out / FPS).toFixed(3);
+  player.setAttribute("aria-label", "Preview of " + tag);
+
+  const sources = refVideoSources().filter(({ take }) => take.file !== row.file || (take.subfolder || "") !== row.subfolder);
+  const replace = sources.length ? [choice("Source of " + tag,
+    [["", refVideoName(row)], ...sources.map(({ source, take }) => [source.id, refVideoName(refVideoRow(source, take))])], "", (id) => {
+      const picked = sources.find(({ source }) => source.id === id);
+      const rows = clipOf(clip.id)?.ref_videos;
+      if (picked && rows?.[index]) rows[index] = refVideoRow(picked.source, picked.take, rows[index]);
+    })] : [];
+
+  const range = document.createElement("div");
+  range.className = "ref-range";
+  const problem = document.createElement("small");
+  problem.className = "field-error";
+  problem.setAttribute("aria-live", "polite");
+  for (const [side, label, at] of [["in", "From (s)", row.in], ["out", "To (s)", row.out]]) {
+    const time = plainField(label, Number((at / FPS).toFixed(3)), { type: "number" });
+    Object.assign(time.input, { min: "0", step: "any" });
+    time.input.setAttribute("aria-label", label + " of " + tag);
+    time.input.dataset.key = tag + " " + side;
+    time.input.addEventListener("change", () => {
+      const next = refVideoRange(row, side, time.input.value === "" ? NaN : Number(time.input.value));
+      if (next.problem) {
+        time.input.value = Number((at / FPS).toFixed(3));
+        problem.textContent = next.problem;
+        return;
+      }
+      changeRefVideos(clip.id, folder, (rows) => {
+        if (rows[index]) Object.assign(rows[index], { in: next.first, out: next.last });
+      });
+    });
+    range.append(time.wrap);
+  }
+  const read = document.createElement("p");
+  read.className = "ref-read";
+  read.dataset.index = index;
+  read.textContent = refVideoReadText(row, length);
+  // Imports are padded to the project's shape, and the file does not say whether this one was.
+  const padded = [];
+  if (clipOf(row.clip)?.kind === "footage") {
+    const bars = document.createElement("p");
+    bars.className = "ref-read";
+    bars.textContent = "Imported footage: any black bars it was padded with are seen too.";
+    padded.push(bars);
+  }
+
+  const purpose = choice("Use of " + tag, [["motion", "Movement only"], ["custom", "Custom, as the note says"]],
+    row.purpose, (value) => {
+      const live = clipOf(clip.id)?.ref_videos?.[index];
+      if (!live) return;
+      live.purpose = value;
+      if (value === "custom") {
+        delete live.camera;
+        // A custom reference is never saved without words for it.
+        if (!live.note?.trim()) live.note = "Its body movement and timing are followed.";
+      }
+    });
+
+  const extra = [];
+  if (row.purpose === "motion") {
+    const follow = document.createElement("label");
+    follow.className = "check";
+    const box = document.createElement("input");
+    box.type = "checkbox";
+    box.checked = Boolean(row.camera);
+    box.dataset.key = tag + " camera";
+    box.addEventListener("change", () => changeRefVideos(clip.id, folder, (rows) => {
+      if (!rows[index]) return;
+      if (box.checked) rows[index].camera = true;
+      else delete rows[index].camera;
+    }));
+    const words = document.createElement("span");
+    words.textContent = "Also follow its camera movement";
+    follow.append(box, words);
+    extra.push(follow);
+  }
+
+  const note = plainField("Note on " + tag, row.note || "", { area: true,
+    placeholder: row.purpose === "custom" ? "What to take from this video" : "Optional: who moves like this, or which part matters" });
+  note.input.maxLength = REF_VIDEO_NOTE;
+  note.input.dataset.key = tag + " note";
+  note.input.addEventListener("focus", () => checkpoint(), { once: true });
+  const missing = document.createElement("small");
+  missing.className = "field-error";
+  missing.setAttribute("aria-live", "polite");
+  note.input.addEventListener("input", () => {
+    const live = clipOf(clip.id)?.ref_videos?.[index];
+    if (state.folder !== folder || !live) return;
+    const empty = !note.input.value.trim();
+    // The server refuses a save holding a custom reference with no note, so the last one stays until there are words.
+    missing.textContent = empty && live.purpose === "custom" ? "A custom reference needs a note. The last one is kept." : "";
+    if (missing.textContent) return;
+    if (empty) delete live.note;
+    else live.note = note.input.value;
+    save();
+  });
+  note.wrap.append(missing);
+
+  card.append(head, player, ...replace, range, problem, read, ...padded, purpose, ...extra, note.wrap);
+  return card;
+}
+
+function refVideoAdd(clip, folder) {
+  const box = document.createElement("div");
+  box.className = "ref-add";
+  const attach = (source, take) => changeRefVideos(clip.id, folder, (rows) => {
+    if (rows.length < REF_VIDEO_LIMIT) rows.push(refVideoRow(source, take));
+  });
+  const sources = refVideoSources();
+  if (sources.length) {
+    const select = document.createElement("select");
+    select.setAttribute("aria-label", "Add a reference video from the project");
+    select.dataset.key = "Add a reference video";
+    select.append(new Option("Add from the project…", ""));
+    for (const { source, take } of sources) {
+      select.append(new Option(refVideoName(refVideoRow(source, take)) + (source.id === clip.id ? " (this shot)" : ""), source.id));
+    }
+    select.addEventListener("change", () => {
+      const picked = sources.find(({ source }) => source.id === select.value);
+      if (picked) attach(picked.source, picked.take);
+    });
+    box.append(select);
+  }
+  const bring = document.createElement("button");
+  bring.type = "button";
+  bring.className = "quiet";
+  bring.textContent = "Import a video…";
+  bring.addEventListener("click", async () => {
+    const file = await pickFile($("importFile"));
+    if (!file || state.folder !== folder) return;
+    if (!REF_VIDEO_EXT.test(file.name)) return toast("Choose a video: MP4, MOV, WebM, MKV, M4V or AVI.", true);
+    const item = state.item;
+    const [result] = await importFootageFiles([file], { place: false });
+    if (!result || state.folder !== folder || !clipOf(clip.id)) return;
+    // Importing selects the new footage. Come back to the shot the video was imported for.
+    selectClip(clip.id, item);
+    const source = clipOf(result.clip);
+    const take = activeTake(source);
+    if (!take) return toast("The video is in Clips. Add it from the list here.", true);
+    if (take.frames < REF_VIDEO_MIN) return toast("That video is shorter than 2 seconds, so it cannot be a reference. It is in Clips.", true);
+    attach(source, take);
+  });
+  box.append(bring);
+  return box;
+}
+
+function updateRefVideoReads(section, clip) {
+  const length = refVideoLength(clip);
+  for (const read of section.querySelectorAll(".ref-read[data-index]")) {
+    const row = clip.ref_videos?.[Number(read.dataset.index)];
+    if (row) read.textContent = refVideoReadText(row, length);
+  }
+}
+
+function refVideosSection(clip) {
+  const folder = state.folder;
+  const rows = clip.ref_videos || [];
+  const line = (className, text) => {
+    const element = document.createElement("p");
+    element.className = className;
+    element.textContent = text;
+    return element;
+  };
+  const children = [
+    line("ref-read", "Movement guidance, not footage to extend and not Motion transfer. No sound is used."),
+    line("hint", "A reference video shows body movement, gestures, actions and timing for this shot to perform. Your cast, frames and prompt still say who and where. Write <Video 1> in What happens to say who moves like it. Extensions and bridges still hold their own footage. No pose, ControlNet or extra model is needed. The model sees the whole video, so movement and appearance may not separate perfectly. An imported video keeps any black bars it was padded with."),
+  ];
+  if (clip.motion || clip.sprite) {
+    children.push(line("ref-warning", (clip.motion ? "Motion transfer" : "Sprite Draft")
+      + " cannot render with reference videos. Remove them to render this shot."));
+  }
+  const length = refVideoLength(clip);
+  children.push(...rows.map((row, index) => refVideoCard(clip, row, index, length, folder)));
+  if (rows.length && clip.link) {
+    children.push(line("ref-read", "This shot's length includes the frames it holds from its source."));
+  }
+  if (!clip.motion && !clip.sprite && rows.length < REF_VIDEO_LIMIT) children.push(refVideoAdd(clip, folder));
+  const section = disclosure("Reference videos", rows.length > 0, rows.length ? rows.length + " of " + REF_VIDEO_LIMIT : "", children, "takes");
+  section.classList.add("ref-videos");
   return section;
 }
 
