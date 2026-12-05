@@ -4335,15 +4335,25 @@ function smallEncoderNote(key, file) {
 // The checkpoint being edited in the Models dialog, or null while it shows the list.
 let modelsEditing = null;
 
+// A family that samples on its own list of sigmas, such as Pika H3 Flex, takes no step count or scheduler. A
+// HyperFlow file on it samples on HyperFlow's schedule instead, which does take a step count.
+function fixedSteps(base, row) {
+  const file = String(row.unet || "");
+  return Boolean(base.fixed_steps) && !/hyperflow/i.test(fileName(file)) && !/\.gguf$/i.test(file);
+}
+
 // What a model renders with, in one line: its file, steps, sampler, scheduler and any LoRA it brings.
 function modelSummary(row) {
   const custom = isCheckpoint(row);
   const base = custom ? state.profiles.find((p) => p.id === (row.base || "h3")) || {} : row;
   const steps = (quality) => (custom && row.steps?.[quality]) || base.steps?.[quality] || "?";
   const lora = custom && row.lora === false ? null : base.lora;
+  // A built-in row says so itself; a checkpoint of the user's takes it from the family it is based on.
+  const family = row.fixed_steps ? row : base;
+  const fixed = fixedSteps(family, row);
   const parts = [
-    steps("draft") + " and " + steps("final") + " steps",
-    ((custom && row.sampler) || base.sampler || "") + " / " + ((custom && row.scheduler) || base.scheduler || "simple"),
+    fixed ? family.steps?.draft + " fixed steps" : steps("draft") + " and " + steps("final") + " steps",
+    ((custom && row.sampler) || base.sampler || "") + " / " + (fixed ? "its own sigmas" : (custom && row.scheduler) || base.scheduler || "simple"),
   ];
   if (lora) parts.push("adds " + fileName(lora) + (base.lora_text ? " and " + fileName(base.lora_text) : ""));
   parts.push(fileName(row.unet || ""));
@@ -4452,20 +4462,27 @@ function renderModels() {
       why.textContent = "Untick it for a checkpoint that already has its turbo built in.";
       children.push(keep, why);
     }
-    children.push(pair, choice("Sampler", [["", "As " + base.title + ": " + (base.sampler || "")], ...state.samplers.map((n) => [n, n])], row.sampler || "", set("sampler")));
+    const fixed = fixedSteps(base, row);
+    if (fixed) {
+      const own = document.createElement("p");
+      own.className = "hint";
+      own.textContent = base.title + " samples its " + base.steps.draft + " steps on its own sigmas, so there are no steps or scheduler to set.";
+      children.push(own);
+    } else children.push(pair);
+    children.push(choice("Sampler", [["", "As " + base.title + ": " + (base.sampler || "")], ...state.samplers.map((n) => [n, n])], row.sampler || "", set("sampler")));
     if (/hyperflow/i.test(fileName(row.unet)) || /\.gguf$/i.test(row.unet)) {
       const own = document.createElement("p");
       own.className = "hint";
       own.textContent = "A HyperFlow file samples on its own schedule, so there is no scheduler to pick.";
       children.push(own);
-    } else {
+    } else if (!fixed) {
       children.push(choice("Scheduler", [["", "As " + base.title + ": " + (base.scheduler || "simple")], ...state.schedulers.map((n) => [n, n])], row.scheduler || "", set("scheduler")));
     }
     const about = document.createElement("p");
     about.className = "hint" + (shown && !shown.available ? " bad" : "");
     about.textContent = shown && !shown.available
       ? "Not installed. Needs " + shown.missing.join(" and ") + " in models/diffusion_models."
-      : "Renders with: " + modelSummary(row) + ". Empty steps follow " + base.title + ", and so does the way finals are refined.";
+      : "Renders with: " + modelSummary(row) + ". " + (fixed ? "Finals are refined as " + base.title + "'s are." : "Empty steps follow " + base.title + ", and so does the way finals are refined.");
     children.push(about);
     body.replaceChildren(...children);
 
