@@ -36,7 +36,9 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `test_reference_video_acceptance.py` | Phase 2's acceptance tests for independent reference videos, run since Phase 3 |
 | `test_reference_videos.py` | Narrow tests of reference videos: prompt, numbering, other renders, takes, archives, refusals |
 | `reference_videos.test.mjs` | The editor's reference video logic, run by `run_all.py` with the frontend tests |
-| `future/` | Acceptance tests for features that do not exist yet. Not run by discovery |
+| `test_pika_flex_acceptance.py` | Phase 2's acceptance tests for the Pika Flex profile, run since it was implemented |
+| `test_pika_flex.py` | Narrow tests of Pika Flex: other renders, reference videos on it, custom checkpoints, the LoRA loaded twice |
+| `pika_flex.test.mjs` | What the Models dialog says about a family on its own sigmas, run with the frontend tests |
 
 ## What is normalised
 

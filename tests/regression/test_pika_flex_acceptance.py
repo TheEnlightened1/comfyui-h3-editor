@@ -1,16 +1,10 @@
-"""Acceptance tests for the Pika Flex six-step profile (Phase 1B document 03). NOT IMPLEMENTED at the
-baseline: every test here is expected to fail until the feature exists. Normal test discovery does not pick
-this file up.
-
-    python -m unittest discover -s tests/regression/future -p "accept_pika_flex.py" -v
+"""Acceptance tests for the Pika Flex six-step profile (Phase 1B document 03). Written in Phase 2 against the
+specification, before the profile existed, and kept in future/ until it was implemented. The tests are as Phase 2
+wrote them; only this text and the path set-up changed when the file moved into normal discovery.
 """
 
 import copy
-import pathlib
-import sys
 import unittest
-
-sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from harness import P, deterministic_ids  # noqa: E402
 import scenarios as S  # noqa: E402
