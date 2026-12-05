@@ -6445,6 +6445,8 @@ function drawInspector() {
     ...(!clip.motion && state.project.cast?.some((p) => p.file || p.refmod) ? castPicker(clip) : []),
     ...framesFor(clip),
   ], "shot"));
+  // A motion transfer's prompt leaves the Camera box out, and a sprite's camera is its own setting.
+  if (state.tab === "shot" && !clip.motion && !clip.sprite) parts.push(cameraPicker(clip));
   if (state.tab === "shot" && !clip.link && !clip.motion) parts.push(spriteSection(clip));
   const spriteTake = activeTake(clip);
   if (spriteTake?.sprite && ["shot", "takes"].includes(state.tab)) parts.push(spritePlayback(clip, spriteTake));
@@ -6641,6 +6643,221 @@ function restoreTakeFields(clip, saved) {
   if (!saved.ref_videos?.length) delete clip.ref_videos;
 }
 
+// Camera direction. H3 takes a camera move as a plain sentence in the words of MiniMax's prompt guide: the move, how
+// far and how fast. The picker writes that sentence into the Camera box and changes nothing else. Its choices are the
+// page's own and are not saved with the project.
+const cameraPick = { move: "static", amount: "", speed: "", target: "", ending: "" };
+
+function cameraMoves() {
+  return [
+    ["static", "Static: locked off"],
+    ["arc_left", "Arc left: go round the subject"],
+    ["arc_right", "Arc right: go round the subject"],
+    ["push_in", "Push in: move closer"],
+    ["pull_out", "Pull out: move back"],
+    ["truck_left", "Truck left: slide sideways"],
+    ["truck_right", "Truck right: slide sideways"],
+    ["pan_left", "Pan left: turn on the spot"],
+    ["pan_right", "Pan right: turn on the spot"],
+    ["tracking", "Tracking: follow the subject"],
+    ["zoom_in", "Zoom in: the lens only"],
+    ["zoom_out", "Zoom out: the lens only"],
+    ["tilt_up", "Tilt up"],
+    ["tilt_down", "Tilt down"],
+    ["pedestal_up", "Pedestal up: the camera rises"],
+    ["pedestal_down", "Pedestal down: the camera drops"],
+    ["pov", "Point of view"],
+    ["shake_slight", "Shake slightly"],
+    ["shake_strong", "Shake strongly"],
+    ["roll_cw", "Roll clockwise"],
+    ["roll_ccw", "Roll counterclockwise"],
+  ];
+}
+
+// A held, shaken or subjective camera has no distance or speed to give it.
+function cameraPaced(move) {
+  return !["static", "pov", "shake_slight", "shake_strong"].includes(move);
+}
+
+function cameraSentence({ move, amount = "", speed = "", target = "", ending = "" }) {
+  const tidy = (text) => String(text).trim().replace(/^[,\s]+|[,.\s]+$/g, "");
+  const aim = tidy(target), end = tidy(ending), subject = aim || "the subject";
+  const pace = cameraPaced(move) ? (amount ? " with " + amount + " amplitude" : "") + (speed ? " at " + speed + " speed" : "") : "";
+  const at = (word) => (aim ? " " + word + " " + aim : "");
+  const moving = (verb, word) => "The camera " + verb + pace + at(word);
+  const arc = (side) => "The camera performs an arc shot" + pace + ", moving to its " + side + " around " + subject
+    + " while keeping " + subject + " centered in the frame";
+  const sentences = {
+    static: () => "The camera holds a static shot" + at("on"),
+    arc_left: () => arc("left"),
+    arc_right: () => arc("right"),
+    push_in: () => moving("pushes in", "toward"),
+    pull_out: () => moving("pulls out", "from"),
+    truck_left: () => moving("trucks left", "past"),
+    truck_right: () => moving("trucks right", "past"),
+    pan_left: () => moving("pans left", "toward"),
+    pan_right: () => moving("pans right", "toward"),
+    tracking: () => "The camera performs a tracking shot" + pace + ", following " + subject,
+    zoom_in: () => moving("zooms in", "on"),
+    zoom_out: () => moving("zooms out", "from"),
+    tilt_up: () => moving("tilts up", "toward"),
+    tilt_down: () => moving("tilts down", "toward"),
+    pedestal_up: () => moving("pedestals up", "past"),
+    pedestal_down: () => moving("pedestals down", "past"),
+    pov: () => "The camera takes the point of view of " + subject,
+    shake_slight: () => "The camera shakes slightly",
+    shake_strong: () => "The camera shakes strongly",
+    roll_cw: () => "The camera rolls clockwise" + pace,
+    roll_ccw: () => "The camera rolls counterclockwise" + pace,
+  };
+  const sentence = sentences[move]?.();
+  return sentence ? sentence + (end ? ", " + end : "") + "." : "";
+}
+
+// A second move after what the Camera box already says.
+function joinCamera(before, sentence) {
+  const had = String(before || "").trim();
+  return had ? had + (/[.!?]$/.test(had) ? " " : ". ") + sentence : sentence;
+}
+
+function cameraPicker(clip) {
+  const preview = document.createElement("p");
+  preview.className = "camera-preview";
+  const tip = document.createElement("p");
+  tip.className = "hint";
+  const buttons = document.createElement("div");
+  buttons.className = "pair buttons";
+  const writer = (label, adding) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    button.dataset.key = label;
+    button.addEventListener("click", () => {
+      const live = clipOf(clip.id);
+      if (!live) return;
+      checkpoint();
+      const sentence = cameraSentence(cameraPick);
+      live.camera = adding ? joinCamera(live.camera, sentence) : sentence;
+      save();
+      renderInspector();
+    });
+    buttons.append(button);
+    return button;
+  };
+  writer("Use this move", false);
+  writer("Add as a second move", true).disabled = !String(clip.camera || "").trim();
+  const labelled = (kind, label, control) => {
+    const wrap = document.createElement("label");
+    wrap.className = kind;
+    const title = document.createElement("span");
+    title.textContent = label;
+    control.dataset.key = label;
+    wrap.append(title, control);
+    return wrap;
+  };
+  const select = (label, key, options) => {
+    const control = document.createElement("select");
+    for (const [id, text] of options) {
+      const option = document.createElement("option");
+      option.value = id;
+      option.textContent = text;
+      option.selected = id === cameraPick[key];
+      control.append(option);
+    }
+    control.addEventListener("change", () => {
+      cameraPick[key] = control.value;
+      show();
+    });
+    return labelled("choice", label, control);
+  };
+  const text = (label, key, placeholder) => {
+    const control = document.createElement("input");
+    control.value = cameraPick[key];
+    control.placeholder = placeholder;
+    control.addEventListener("input", () => {
+      cameraPick[key] = control.value;
+      show();
+    });
+    return labelled("field", label, control);
+  };
+  const move = select("Move", "move", cameraMoves());
+  const amount = select("How far", "amount", [["", "Normal"], ["small", "A little"], ["large", "A lot"]]);
+  const speed = select("How fast", "speed", [["", "Normal"], ["slow", "Slow"], ["fast", "Fast"]]);
+  const pace = document.createElement("div");
+  pace.className = "pair";
+  pace.append(amount, speed);
+  const show = () => {
+    for (const wrap of [amount, speed]) wrap.querySelector("select").disabled = !cameraPaced(cameraPick.move);
+    preview.textContent = cameraSentence(cameraPick);
+    tip.textContent = cameraPick.move.startsWith("arc")
+      ? "In What happens, say what is seen at the end and give the subject a place to look."
+      : cameraPick.move === "static" && clip.link ? "Static stops a move carried over from the shot beside this one." : "";
+    tip.hidden = !tip.textContent;
+  };
+  const about = document.createElement("p");
+  about.className = "hint";
+  about.textContent = "Writes a sentence into the Camera box, worded as MiniMax's guide does.";
+  show();
+  return disclosure("Camera moves", false, "", [
+    about,
+    move,
+    pace,
+    text("Around, toward or on", "target", "the woman"),
+    text("Ending", "ending", "until it sees her left side in profile"),
+    preview,
+    tip,
+    buttons,
+  ], "shot", "camera-moves");
+}
+
+// What the camera seems to do over a take, read by the server from its picture (see camera_check.py). Kept while the
+// page is open, and not part of the project.
+const cameraReads = new Map();
+
+function cameraKey(clip, take) {
+  return [state.folder, clip.id, take.id, take.file].join("|");
+}
+
+function cameraRead(clip, take) {
+  return take ? cameraReads.get(cameraKey(clip, take)) || null : null;
+}
+
+function askCamera(clip, take) {
+  if (!take?.file || take.sprite || cameraReads.has(cameraKey(clip, take))) return;
+  const key = cameraKey(clip, take), folder = state.folder, id = clip.id;
+  cameraReads.set(key, null);
+  api("/project/" + encodeURIComponent(folder) + "/camera?clip=" + encodeURIComponent(id) + "&take=" + encodeURIComponent(take.id))
+    .then((reply) => {
+      cameraReads.set(key, reply);
+      if (folder === state.folder) showCameraRead(id);
+    })
+    // A take whose file is gone, or a clip the server has not been sent yet: no camera line, and ask again later.
+    .catch(() => setTimeout(() => cameraReads.delete(key), 15000));
+}
+
+// Only the summary under the takes is redrawn, so nothing being typed is disturbed.
+function showCameraRead(id) {
+  if (state.clip !== id || state.tab !== "takes") return;
+  const clip = clipOf(id);
+  const old = $("inspBody").querySelector(".take-summary");
+  if (!clip || !old) return;
+  const next = takeSummaryStrip(clip, activeTake(clip), comparisonTakes(clip));
+  if (next) old.replaceWith(next);
+}
+
+// The rows of a take's details that say what its camera did.
+function cameraRows(read) {
+  if (!read?.summary) return [];
+  return [
+    read.asked ? { key: "camera_asked", label: "Camera box", value: read.asked } : null,
+    { key: "camera_seen", label: "Seen in the picture", value: read.summary },
+    read.timeline ? { key: "camera_timeline", label: "Over time", value: read.timeline } : null,
+    read.check ? { key: "camera_check", label: "Check", value: read.check } : null,
+    read.doubt ? { key: "camera_doubt", label: "Why unsure", value: read.doubt } : null,
+    read.moved ? { key: "camera_note", label: "Reading it", value: "A background drifting right is a pan or truck to the left, or an arc to the right." } : null,
+  ];
+}
+
 function chooseTake(clip, take) {
   if (state.comparison) closeComparison();
   checkpoint();
@@ -6667,6 +6884,7 @@ function versions(clip) {
   takes.className = "takes";
   const current = activeTake(clip);
   const comparison = comparisonTakes(clip);
+  for (const take of comparison ? [comparison.a, comparison.b] : [current]) askCamera(clip, take);
   clip.takes.forEach((take, index) => {
     const button = document.createElement("button");
     button.className = "take" + (take === current ? " on" : "");
@@ -6908,6 +7126,9 @@ function takeParamSections(clip, take) {
     })));
   }
 
+  // 8. What the camera did, once the server has read it off the picture.
+  if (typeof cameraRead === "function") push("Camera", cameraRows(cameraRead(clip, take)));
+
   return sections;
 }
 
@@ -6954,12 +7175,12 @@ function takeSummaryStrip(clip, current, comparison) {
   body.className = "take-summary-body";
   const chips = document.createElement("div");
   chips.className = "take-summary-chips";
-  const addChip = (text, cls = "") => {
+  const addChip = (text, cls = "", title = text) => {
     if (!text) return;
     const span = document.createElement("span");
     span.className = "take-chip" + (cls ? " " + cls : "");
     span.textContent = text;
-    span.title = text;
+    span.title = title;
     chips.append(span);
   };
 
@@ -6998,6 +7219,12 @@ function takeSummaryStrip(clip, current, comparison) {
     const sz = current.size || m.sample_size;
     if (Array.isArray(sz) && sz.length >= 2) addChip(sz[0] + "×" + sz[1]);
     if (current.render_seconds) addChip("Rendered in " + renderTimeText(current.render_seconds) + (current.render_cached ? " (reused)" : ""));
+    const seen = typeof cameraRead === "function" ? cameraRead(clip, current) : null;
+    if (seen?.summary) {
+      addChip("Camera: " + seen.summary[0].toLowerCase() + seen.summary.slice(1), "wrap",
+        seen.timeline || [seen.summary, seen.doubt].filter(Boolean).join(". "));
+    }
+    if (seen?.check) addChip(seen.check, "wrap" + (seen.warn ? " diff" : seen.doubt ? "" : " accent"), "Camera box: " + seen.asked);
     const loraCount = (m.loras || []).length;
     if (loraCount) addChip(loraCount + (loraCount === 1 ? " LoRA" : " LoRAs"));
     const patchCount = (m.patches || []).length;

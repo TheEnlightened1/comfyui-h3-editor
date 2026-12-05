@@ -17,6 +17,7 @@ from aiohttp import web
 import folder_paths
 
 from . import archive
+from . import camera_check as camerascore
 from . import hold_cache
 from . import fetch
 from . import cuts as cutscore
@@ -1499,6 +1500,38 @@ async def score_inside(data):
         return found
 
     return [row for rows in await asyncio.gather(*[one(item) for item in store.ordered(data)]) for row in rows]
+
+
+CAMERA_SCORES = {}
+CAMERA_GATE = None
+
+
+async def camera_read(request):
+    """What the camera seems to do over one take (see camera_check.py), read from its picture and held against the
+    Camera line it was rendered with. Changes nothing. One take at a time: it runs on the CPU."""
+    global CAMERA_GATE
+    data = read_project(request.match_info["name"])
+    wanted = request.query.get("take")
+    try:
+        clip = store.find_clip(data, request.query.get("clip", ""))
+    except KeyError:
+        return refused("no such clip", 404)
+    take = next((t for t in clip.get("takes") or [] if t["id"] == wanted), None)
+    if take is None:
+        return refused("no such take", 404)
+    try:
+        path = output_path(take.get("subfolder"), take["file"])
+        first, last = store.linked_range(clip.get("link"), int(take["frames"]))
+        key = (path, os.path.getmtime(path), first, last)
+        CAMERA_GATE = CAMERA_GATE or asyncio.Semaphore(1)
+        async with CAMERA_GATE:
+            found = await cached(CAMERA_SCORES, key, camerascore.take, path, first, last, media.command)
+    except (OSError, ValueError, RuntimeError, subprocess.CalledProcessError) as error:
+        return refused("the take could not be read: %s" % str(error)[:200], 422)
+    saved = take.get("saved") or {}
+    # An edit and a motion transfer are rendered from prompts of their own, without the Camera line.
+    line = None if take.get("edit") or saved.get("motion") else saved.get("camera")
+    return web.json_response(camerascore.report(found, line))
 
 
 FINE_SCORES = {}
@@ -4638,6 +4671,7 @@ ROUTES = (
     ("GET", "/h3take/api/project/{name}/motion/preview", "motion_preview"),
     ("POST", "/h3take/api/project/{name}/motion/cache/clear", "motion_cache_clear"),
     ("GET", "/h3take/api/project/{name}/cuts", "cuts"),
+    ("GET", "/h3take/api/project/{name}/camera", "camera_read"),
     ("GET", "/h3take/api/project/{name}/detail", "detail"),
     ("GET", "/h3take/api/project/{name}/history", "history"),
     ("POST", "/h3take/api/project/{name}/restore", "restore"),

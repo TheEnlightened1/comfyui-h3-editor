@@ -584,6 +584,7 @@ details.section > summary:has(.filled)::after { margin-left: 4px; }
 .writer-using button { flex: none; margin-left: auto; padding: 4px 10px; font-size: 12px; }
 .notice { margin: 12px 16px 0; padding: 10px 12px; border-radius: var(--radius); background: var(--raised); color: var(--danger); }
 .hint { margin: -4px 0 12px; color: var(--muted); font-size: 12px; }
+.camera-preview { margin: 0 0 12px; padding: 8px 10px; background: var(--room); border: 1px solid var(--line); border-radius: var(--radius); font-size: 12px; }
 
 .shelf-title { margin: 0 0 4px; color: var(--muted); font-size: 12px; }
 .presets { display: grid; margin-bottom: 14px; }
@@ -1681,6 +1682,7 @@ input[type="range"]:active::-webkit-slider-thumb { background: var(--tungsten); 
 .take-summary-title { font-size: 11.5px; color: var(--muted); font-weight: 500; }
 .take-summary-chips { display: flex; flex-wrap: wrap; gap: 4px; }
 .take-chip { display: inline-flex; align-items: center; max-width: 100%; padding: 2px 6px; border-radius: 4px; background: var(--panel); border: 1px solid var(--line); font-size: 11px; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.take-chip.wrap { white-space: normal; }
 .take-chip.accent { border-color: color-mix(in srgb, var(--tungsten) 65%, var(--line)); color: var(--tungsten); }
 .take-chip.diff { border-color: color-mix(in srgb, var(--tungsten) 70%, var(--line)); background: color-mix(in srgb, var(--tungsten) 12%, var(--panel)); color: var(--tungsten-hi); }
 .take-summary-action { flex: none; padding: 4px 8px; font-size: 12px; }
