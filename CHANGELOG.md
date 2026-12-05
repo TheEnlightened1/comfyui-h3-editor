@@ -7,9 +7,10 @@ Each release is a tag on GitHub, `v` followed by the version.
 
 ## Unreleased, in the fork TheEnlightened1/comfyui-h3-editor
 
-Modified from upstream 0.18.1 (`171ded8`), 2026-12-05.
+Modified from upstream 0.18.1 (`171ded8`), 2026-12-05. One upstream test, `test_each_profile_builds_its_own_graph`, was changed to accept a profile whose finals run without the Realism Slider.
 
-- **Independent reference videos.** A generated shot takes up to three videos of 2 to 15 seconds as movement guidance, apart from the footage it extends or bridges. Add them under **Reference videos** on the Shot tab, from a take in the project or an imported file. Each is for movement only, with camera movement if ticked, or custom, with a note. No sound is taken from them, and no pose or ControlNet files are needed. The model sees the whole video, so movement and appearance may not separate cleanly. Not yet tried on a GPU. For agents: clip field `ref_videos`.
+- **Independent reference videos.** A generated shot takes up to three videos of 2 to 15 seconds as movement guidance, apart from the footage it extends or bridges. Add them under **Reference videos** on the Shot tab, from a take in the project or an imported file. Each is for movement only, with camera movement if ticked, or custom, with a note. No sound is taken from them, and no pose or ControlNet files are needed. The model sees the whole video, so movement and appearance may not separate cleanly. Not yet formally validated on a GPU. For agents: clip field `ref_videos`.
+- **Pika H3 Flex.** A new model choice renders on the original MiniMax H3 ref2va file with Pika's 6-step Flex LoRA, as Comfy-Org's workflow does: the LCM sampler on its own sigmas, a final redrawing the last two steps, and no Realism Slider unless the project sets one. Checkpoints of your own can be based on it, and the Models dialog then offers no steps or scheduler. Rendering with the Flex LoRA also in the project's or a clip's LoRAs is refused. Not yet tried on a GPU; how the LCM sampler treats the held frames of extensions and bridges is the main thing to check. For agents: `profile` `pika_flex`.
 - **A regression harness** under `tests/regression` compares the editor's graphs, prompts and stored data with upstream 0.18.1.
 
 ## 0.18.1, 2026-11-29

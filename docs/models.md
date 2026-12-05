@@ -75,6 +75,7 @@ is loaded once.
 | PRISM (Singularity x 10Eros Max), for short single shots; speech and extensions hold better on HyperFlow | `PRISM_DMAD_PDMD_int8.safetensors` (18.9 GiB) from [OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM](https://huggingface.co/OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM), or another `PRISM_DMAD_PDMD` file | 6 and 8, euler on the Beta57 schedule |
 | Sulphur 3 | `s3.safetensors` or `s3_w4a8.safetensors` (in `models/diffusion_models` or `quantized/`) from [SulphurAI/Sulphur-3](https://huggingface.co/SulphurAI/Sulphur-3) | 10 and 20, res_multistep |
 | TriPRISM TurboFusion (Sulphur 3 x 10Eros Max x Singularity v2) | `s3_10ErosMax_SingularityV2_TriPRISM_turbofusion8s_realism15_int8_convrot.safetensors` from [OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion](https://huggingface.co/OliviaRossi/Minimax-H3-Sulphur3-10Erosmax-SingularityV2-TriPrism-TurboFusion) (or its BF16 / W6A8 / W4A8 variants); finals default to Realism Slider `0.5` (since 1.5 is baked in) and a single-step `0.632` refine tail (avoids LightX2V's low-sigma token grid) | 6 and 8, euler |
+| Pika H3 Flex | `minimax_h3_ref2va_pruned_int8_convrot.safetensors`, and Pika's 6-step Flex LoRA `pika_h3_flex_ref2va_v1_bf16.safetensors` from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3/blob/main/loras/pika_h3_flex_ref2va_v1_bf16.safetensors), in `models/loras` or a folder inside it. Sampled as Comfy-Org's Pika Flex workflow does it, on this ref2va file for every clip. The editor refuses to add the same LoRA a second time; leave Pika's Turbo LoRAs, which already contain Flex, off it too. A checkpoint based on it takes its sampler and sigmas, whatever step count or scheduler it names | 6, lcm, on its own sigmas |
 
 H3 comes in two kinds. A family with an fl2va model renders prompt-only clips
 on it and everything else on its ref2va model. A family with only ref2va renders
@@ -112,10 +113,10 @@ drafts to try things.
 
 A final renders at H3's own size of about a megapixel. Its picture is then
 enlarged by a learned latent upscaler, and the model redraws its last steps at
-the larger size: HyperFlow its last 3 of 6, the 20-step families their last 3 of
-20, and the turbo families a fixed tail from sigma 0.675 (LightX2V H3 Turbo one
-step from 0.632 on a clip that is only a prompt). A 9:16 final comes out
-at 1088x1920, a 16:9 one at 1920x1088 and a 1:1 one at 1440x1440. The sound is
+the larger size: HyperFlow its last 3 of 6, Pika H3 Flex its last 2 of 6, the
+20-step families their last 3 of 20, and the turbo families a fixed tail from
+sigma 0.675 (LightX2V H3 Turbo one step from 0.632 on a clip that is only a
+prompt). A 9:16 final comes out at 1088x1920, a 16:9 one at 1920x1088 and a 1:1 one at 1440x1440. The sound is
 the first pass's, and held frames stay as they are.
 
 Finals also run the MMH3 Realism Slider LoRA at 1.2 (`start_sigma = 0.93`) on
@@ -126,7 +127,8 @@ frames of a final that went through it already and carry that look on. At full
 strength on top, a chorus sung as a head clip and four extensions came out 46%
 harsher by the fifth clip, with deeper lines on the face each time; with none,
 the skin turned glossy and waxy along the chain. Half keeps its texture without
-piling it up. Both extras are optional:
+piling it up. Pika H3 Flex is the exception: its finals run without the slider
+unless the project sets a strength. Both extras are optional:
 
 | File | Folder | Size | Where to get it | Without it |
 |---|---|---|---|---|
