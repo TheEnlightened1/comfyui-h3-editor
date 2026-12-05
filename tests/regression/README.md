@@ -41,6 +41,9 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `pika_flex.test.mjs` | What the Models dialog says about a family on its own sigmas, run with the frontend tests |
 | `test_render_time.py` | Render time: read from ComfyUI's history, kept on the take, carried by saves and archives |
 | `render_time.test.mjs` | How the editor words a render time, run with the frontend tests |
+| `test_camera_check.py` | The camera check on takes: moves read from synthetic pictures, what a camera line asks, the route |
+| `camera.test.mjs` | The camera picker's sentences and a take's camera rows, run with the frontend tests |
+| `camera_sentences.json` | Every move the picker writes, with what the check takes each to ask |
 
 ## What is normalised
 

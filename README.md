@@ -268,6 +268,18 @@ Command-click a second take, or drag it into the viewer. Play or step
 through both versions together and drag the divider to reveal either
 side. Audio plays from take A. **Done** closes the comparison.
 
+**Camera moves.** On the **Shot** tab, **Camera moves** writes a sentence into
+the Camera box, worded as MiniMax's prompt guide does: pick the move, how far,
+how fast, and what it goes round, toward or past. For an arc, also say in **What
+happens** what is seen at the end.
+
+**What the camera did.** In **Takes**, each take's picture is read for how it
+moves and set beside its Camera line, such as *Holds still* or *Closes in (7%
+larger)*, with a warning when it did not do what was asked. It is an estimate
+from the sides and top of the frame, not a measure of the camera: a background
+drifting right is a pan or truck to the left, or an arc to the right. It says
+*unsure*, and warns of nothing, when something large moves or the take cuts.
+
 **Music and narration.** **Add sound** on the timeline lays a sound file under
 the cut at the playhead, on a lane of its own. Drag it to move it, up or down to
 change its lane, and drag its ends to trim it; its volume is in the panel on
