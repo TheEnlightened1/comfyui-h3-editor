@@ -39,6 +39,8 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `test_pika_flex_acceptance.py` | Phase 2's acceptance tests for the Pika Flex profile, run since it was implemented |
 | `test_pika_flex.py` | Narrow tests of Pika Flex: other renders, reference videos on it, custom checkpoints, the LoRA loaded twice |
 | `pika_flex.test.mjs` | What the Models dialog says about a family on its own sigmas, run with the frontend tests |
+| `test_render_time.py` | Render time: read from ComfyUI's history, kept on the take, carried by saves and archives |
+| `render_time.test.mjs` | How the editor words a render time, run with the frontend tests |
 
 ## What is normalised
 
