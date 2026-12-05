@@ -288,8 +288,14 @@ class ProjectTest(unittest.TestCase):
                     else:
                         self.assertNotIn("94", graph)
                     if quality == "final":
-                        self.assertEqual(graph["95"]["inputs"]["model"], ["94", 0] if profile.get("lora") else ["1", 0])
-                        self.assertEqual(graph["5"]["inputs"]["model"], ["95", 0])
+                        before_slider = ["94", 0] if profile.get("lora") else ["1", 0]
+                        if profile.get("realism") == 0:
+                            # A family that samples without the Realism Slider unless the project asks for it.
+                            self.assertNotIn("95", graph)
+                            self.assertEqual(graph["5"]["inputs"]["model"], before_slider)
+                        else:
+                            self.assertEqual(graph["95"]["inputs"]["model"], before_slider)
+                            self.assertEqual(graph["5"]["inputs"]["model"], ["95", 0])
                         refine = graph["87"]
                         if profile.get("refine_sigmas"):
                             self.assertEqual(refine, {"class_type": "ManualSigmas", "inputs": {"sigmas": profile["refine_sigmas"]}})

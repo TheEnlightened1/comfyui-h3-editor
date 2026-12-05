@@ -362,6 +362,18 @@ PROFILES = {
         # dot grid (same as LightX2V fl2v v1.2), so refine uses the single-step tail from 0.632 instead of REFINE_TAIL.
         "steps": {"draft": 6, "final": 8}, "sampler": "euler", "refine_sigmas": "0.632, 0.0", "realism": 0.5,
     },
+    "pika_flex": {
+        "title": "Pika H3 Flex",
+        "hint": "The original H3 with Pika's 6-step Flex LoRA, on its own sigmas with the LCM sampler.",
+        "unet": ["minimax_h3_ref2va_pruned_int8_convrot.safetensors"],
+        # Sampled as Comfy-Org's video_pika_h3_flex_ref2va workflow does it. The sigmas are only right at video
+        # shift 12. fixed_steps tells the editor that a step count or a scheduler would change nothing.
+        "lora": ["pika_h3_flex_ref2va_v1_bf16.safetensors", 1.0], "lora_node": "LoraLoaderModelOnly",
+        "sigmas": "1.0, 0.972973, 0.923077, 0.8, 0.571429, 0.333333, 0.0", "fixed_steps": True,
+        # A final redraws the last two of those steps. The official workflow has no second LoRA, so the Realism
+        # Slider is off unless the project sets it.
+        "steps": {"draft": 6, "final": 6}, "sampler": "lcm", "refine_from": 4, "realism": 0.0,
+    },
 }
 DEFAULT_PROFILE = "hyperflow"
 # The keys of a profile that name a LoRA it always samples with.
@@ -433,8 +445,9 @@ def custom_profile(row):
         # A checkpoint with its turbo built in takes the family's settings without the family's LoRAs.
         profile.pop("lora", None)
         profile.pop("lora_text", None)
-    if "refine_from" in base:
-        # A final redraws as many steps at the larger size as the family it is based on.
+    if "refine_from" in base and not base.get("sigmas"):
+        # A final redraws as many steps at the larger size as the family it is based on. A family on its own
+        # sigmas runs the same steps whatever the count says, so it keeps the family's refine_from.
         profile["refine_from"] = max(1, steps["final"] - (base["steps"]["final"] - base["refine_from"]))
     return profile
 
@@ -554,6 +567,19 @@ def project_loras(project, available=None, clip=None):
         if file and strength:
             rows.append((file, strength, max(0.0, min(1.0, float(start)))))
     return rows[:LORA_LIMIT]
+
+
+def check_flex_once(profile, loras):
+    """Refuse a render that would load Pika's Flex LoRA twice: once by its family and again from the LoRA list.
+
+    loras as project_loras gives them. Only for the pika_flex family and checkpoints that keep its LoRA: on any
+    other family the file is an ordinary LoRA.
+    """
+    flex = PROFILES["pika_flex"]["lora"][0]
+    if (profile.get("lora") or [None])[0] != flex:
+        return
+    if any(file.replace("\\", "/").rsplit("/", 1)[-1] == flex for file, _, _ in loras):
+        raise ValueError("%s already adds %s. Switch it off in the project's or the clip's LoRAs" % (profile["title"], flex))
 
 
 def project_patches(project, known=None):
@@ -890,6 +916,8 @@ def profile_status(available):
                      "unet_text": pick_file(profile.get("unet_text"), available),
                      "lora": profile["lora"][0] if profile.get("lora") else None,
                      "lora_text": profile["lora_text"][0] if profile.get("lora_text") else None})
+        if profile.get("fixed_steps"):
+            rows[-1]["fixed_steps"] = True
     return rows
 
 
@@ -2308,7 +2336,9 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
             lora_inputs["start_sigma"] = size["lora_start_sigma"]
         graph["95"] = {"class_type": "H3Lora", "inputs": lora_inputs}
         model = ["95", 0]
-    for n, (file, strength, start) in enumerate(project_loras(project, available, clip)):
+    own_loras = project_loras(project, available, clip)
+    check_flex_once(profile, own_loras)
+    for n, (file, strength, start) in enumerate(own_loras):
         # The project's own LoRAs and then the clip's, stacked in the order listed, on drafts and finals alike.
         node = str(LORA_NODE + n)
         graph[node] = {"class_type": "H3Lora", "inputs": {"model": model, "lora_name": file, "strength": strength}}
@@ -6586,7 +6616,9 @@ def plan_sprite_pose_fix(project, folder, clip, take, pose_index, prompt, mask_a
             graph["94"] = {"class_type": "H3Lora", "inputs": {
                 "model": model, "lora_name": lname, "strength": lstrength}}
         model = ["94", 0]
-    for n, (file, lstrength, start) in enumerate(project_loras(project, available, eff_clip)):
+    own_loras = project_loras(project, available, eff_clip)
+    check_flex_once(profile, own_loras)
+    for n, (file, lstrength, start) in enumerate(own_loras):
         node = str(LORA_NODE + n)
         graph[node] = {"class_type": "H3Lora", "inputs": {"model": model, "lora_name": file, "strength": lstrength}}
         if start < 1.0:
