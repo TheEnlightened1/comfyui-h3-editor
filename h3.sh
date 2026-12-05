@@ -1,0 +1,394 @@
+#!/usr/bin/env bash
+# H3 Editor on a Vast.ai ComfyUI instance: sets everything up, and switches editor versions.
+#
+#   bash /workspace/h3.sh            set up the instance with your version of H3 Editor
+#   bash /workspace/h3.sh original   use the original H3 Editor instead
+#   bash /workspace/h3.sh mine       go back to your version
+#   bash /workspace/h3.sh status     show which version is installed
+#
+# On an instance this script has already set up, "original" and "mine" only swap
+# the editor and restart ComfyUI. On a new one they run the whole setup first.
+# Running it again is safe: files already downloaded are kept.
+set -Eeuo pipefail
+
+# --------------------------------------------------------------------------
+# Versions. Change these lines when there is something new.
+# --------------------------------------------------------------------------
+COMFY_TAG=v0.44.0
+
+# Your version: reference videos, Pika H3 Flex and render times.
+MINE_REV=97dd0ea9508d83dded514a6d20b1d847e31788cb
+MINE_URL=${H3_MINE_URL:-https://github.com/TheEnlightened1/comfyui-h3-editor.git}
+
+# The original H3 Editor 0.18.1.
+ORIGINAL_REV=171ded843bb2a0fa56d89707c7a6d3a109cd69c2
+ORIGINAL_URL=${H3_ORIGINAL_URL:-https://github.com/igorls/comfyui-h3-editor.git}
+
+# --------------------------------------------------------------------------
+# Models. One line each: folder under models/, size in bytes, address.
+# --------------------------------------------------------------------------
+download_models() {
+    local HF=https://huggingface.co
+    local H3="$HF/Comfy-Org/MiniMax-H3/resolve/main"
+    local PIKA="$HF/Pika-Labs/Pika-H3-Flex-Turbo-LoRA/resolve/main"
+
+    # MiniMax H3 Ref2VA, and Singularity V1.3
+    model diffusion_models 21200000000 "$H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
+    model diffusion_models 21200000000 "$HF/WarmBloodAban/Minimax-h3_Singularity/resolve/main/Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors"
+
+    # Text encoder and VAEs
+    model text_encoders 15800000000 "$H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+    model vae 5300000000 "$H3/vae/minimax_h3_video_vae_fp16.safetensors"
+    model vae 650000000 "$H3/vae/minimax_h3_audio_vae_fp32.safetensors"
+
+    # Pika Turbo, 4-step and HD 8-step
+    model loras 3950000000 "$PIKA/pika_h3_flex_turbo_4step_ref2va.safetensors"
+    model loras 3950000000 "$PIKA/pika_h3_flex_turbo_8step_hd_ref2va.safetensors"
+
+    # Latent upscaler and live preview
+    model latent_upscale_models 750000000 "$HF/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
+    model vae_approx 40000000 "$HF/OzzyGT/taeh3/resolve/main/taeh3.safetensors"
+
+    # Pika Flex 6-step: last, and skipped if the disk is nearly full
+    optional_model loras 2100000000 "$H3/loras/pika_h3_flex_ref2va_v1_bf16.safetensors"
+}
+
+WORKFLOW_URL=https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/video_pika_h3_flex_ref2va.json
+
+# --------------------------------------------------------------------------
+# Everything below does the work.
+# --------------------------------------------------------------------------
+WORKSPACE=${H3_WORKSPACE:-/workspace}
+PY=${H3_PYTHON:-/venv/main/bin/python}
+COMFY="$WORKSPACE/ComfyUI"
+MODELS="$COMFY/models"
+EDITOR_DIR="$COMFY/custom_nodes/comfyui-h3-editor"
+SELF="$WORKSPACE/h3.sh"
+DONE="$WORKSPACE/.h3-setup-done"
+VERSIONS="$WORKSPACE/h3-install-versions.txt"
+CONSTRAINTS=/tmp/h3-editor-constraints.txt
+RESERVE=6000000000 # bytes always left free on the disk
+CHOICE=mine
+COMFY_STOPPED=0
+
+say() {
+    echo
+    echo "===== $* ====="
+}
+
+advice() {
+    [ "$COMFY_STOPPED" = 1 ] || return 0
+    echo "ComfyUI is stopped. To start it as things are: supervisorctl start comfyui"
+    if [ "$CHOICE" = mine ]; then
+        echo "If your version is the problem, use the original: bash $SELF original"
+    fi
+}
+
+die() {
+    echo
+    echo "STOPPED: $*"
+    advice
+    exit 1
+}
+
+on_error() {
+    echo
+    echo "STOPPED at line $1. Nothing downloaded is lost: running the same command again carries on."
+    advice
+}
+trap 'on_error $LINENO' ERR
+
+label() {
+    if [ "$CHOICE" = mine ]; then echo "your version"; else echo "the original H3 Editor"; fi
+}
+
+wanted_rev() {
+    if [ "$CHOICE" = mine ]; then echo "$MINE_REV"; else echo "$ORIGINAL_REV"; fi
+}
+
+wanted_url() {
+    if [ "$CHOICE" = mine ]; then echo "$MINE_URL"; else echo "$ORIGINAL_URL"; fi
+}
+
+preflight() {
+    [ -d "$COMFY" ] || die "ComfyUI was not found at $COMFY. Use a Vast.ai ComfyUI template."
+    [ -x "$PY" ] || die "Python was not found at $PY."
+    command -v supervisorctl >/dev/null || die "supervisorctl was not found."
+}
+
+check_comfy_unchanged() {
+    if [ -n "$(git -C "$COMFY" status --porcelain --untracked-files=no)" ]; then
+        die "ComfyUI has local changes. Stopping so they are not overwritten."
+    fi
+}
+
+check_editor_unchanged() {
+    [ -d "$EDITOR_DIR/.git" ] || return 0
+    if [ -n "$(git -C "$EDITOR_DIR" status --porcelain --untracked-files=no)" ]; then
+        git -C "$EDITOR_DIR" status --short --untracked-files=no
+        die "H3 Editor has local changes. Stopping so they are not overwritten."
+    fi
+    case "$(git -C "$EDITOR_DIR" remote get-url origin)" in
+        *igorls/comfyui-h3-editor* | *TheEnlightened1/comfyui-h3-editor*) ;;
+        *) die "The installed H3 Editor comes from somewhere unexpected. Stopping to protect it." ;;
+    esac
+}
+
+# Makes sure the editor folder holds the wanted version. Does not change what is checked out.
+get_editor() {
+    local rev
+    rev=$(wanted_rev)
+    if [ ! -d "$EDITOR_DIR/.git" ]; then
+        mkdir -p "$(dirname "$EDITOR_DIR")"
+        git clone "$ORIGINAL_URL" "$EDITOR_DIR"
+    fi
+    if ! git -C "$EDITOR_DIR" cat-file -e "$rev^{commit}" 2>/dev/null; then
+        git -C "$EDITOR_DIR" fetch "$(wanted_url)" "$rev"
+    fi
+}
+
+# The instance's PyTorch and NumPy builds must not be replaced.
+keep_gpu_packages() {
+    "$PY" -m pip freeze | grep -Ei '^(torch|torchvision|torchaudio|numpy)==' >"$CONSTRAINTS" || true
+    echo "Preserved package versions:"
+    cat "$CONSTRAINTS"
+}
+
+pip_install() {
+    cd "$1"
+    "$PY" -m pip install --no-cache-dir -c "$CONSTRAINTS" -r requirements.txt
+}
+
+stop_comfy() {
+    say "STOPPING COMFYUI"
+    COMFY_STOPPED=1
+    supervisorctl stop comfyui || echo "(it may not have been running)"
+}
+
+start_comfy() {
+    say "STARTING COMFYUI"
+    supervisorctl start comfyui
+    COMFY_STOPPED=0
+    sleep 8
+    supervisorctl status comfyui || echo "ComfyUI is not reporting RUNNING yet. Check again in a minute."
+}
+
+free_bytes() {
+    df -B1 --output=avail "$MODELS" | tail -1 | tr -d ' '
+}
+
+valid_model() {
+    "$PY" - "$1" <<'PY'
+import sys
+from safetensors import safe_open
+
+try:
+    with safe_open(sys.argv[1], framework="pt", device="cpu") as f:
+        if not list(f.keys()):
+            raise ValueError("No tensors found")
+except Exception as e:
+    print(f"Invalid safetensors: {e}")
+    sys.exit(1)
+PY
+}
+
+model() {
+    local url=$3 expected=$2
+    local out="$MODELS/$1/${3##*/}"
+    local part="$out.part" existing=0 needed
+
+    mkdir -p "$MODELS/$1"
+
+    if [ -f "$out" ]; then
+        valid_model "$out" || die "$out is damaged. Delete it, then run this again."
+        echo "Already present: ${out##*/}"
+        return 0
+    fi
+
+    if [ -f "$part" ]; then
+        if valid_model "$part"; then
+            mv "$part" "$out"
+            echo "Recovered: ${out##*/}"
+            return 0
+        fi
+        existing=$(stat -c%s "$part")
+    fi
+
+    needed=$((expected - existing))
+    [ "$needed" -ge 0 ] || needed=0
+
+    if [ "$(free_bytes)" -lt $((needed + RESERVE)) ]; then
+        df -h "$MODELS"
+        die "Not enough disk space for ${out##*/}. Use an instance with a bigger disk."
+    fi
+
+    say "DOWNLOADING ${out##*/}"
+    wget -c --tries=5 --timeout=60 --progress=bar:force:noscroll "$url" -O "$part"
+    valid_model "$part"
+    mv "$part" "$out"
+    echo "Verified: ${out##*/}"
+}
+
+optional_model() {
+    if [ -f "$MODELS/$1/${3##*/}" ] || [ "$(free_bytes)" -ge $(($2 + RESERVE)) ]; then
+        model "$@"
+    else
+        echo "Skipping ${3##*/}: the disk is nearly full."
+    fi
+}
+
+download_workflow() {
+    local out="$COMFY/user/default/workflows/Pika_H3_Flex_Ref2VA_6step.json"
+    say "PIKA FLEX WORKFLOW"
+    mkdir -p "$(dirname "$out")"
+    if wget --tries=3 --timeout=30 "$WORKFLOW_URL" -O "$out.part" && "$PY" -m json.tool "$out.part" >/dev/null; then
+        mv "$out.part" "$out"
+        echo "Official Pika workflow installed."
+    else
+        echo "The optional Pika workflow could not be downloaded. Nothing else is affected."
+    fi
+}
+
+record_versions() {
+    say "RECORDING SOFTWARE VERSIONS"
+    {
+        date
+        echo
+        echo "ComfyUI:"
+        git -C "$COMFY" rev-parse HEAD
+        git -C "$COMFY" describe --tags --always
+        echo
+        echo "H3 Editor ($(label)):"
+        git -C "$EDITOR_DIR" rev-parse HEAD
+        git -C "$EDITOR_DIR" describe --tags --always
+        echo
+        "$PY" --version
+        "$PY" -c 'import torch; print("PyTorch:", torch.__version__); print("CUDA:", torch.version.cuda)'
+        echo
+        nvidia-smi
+    } | tee "$VERSIONS"
+}
+
+original_note() {
+    echo
+    echo "NOTE: the original editor opens projects made with your version, but WITHOUT SAYING SO"
+    echo "it ignores reference videos and renders Pika H3 Flex shots on a different model."
+}
+
+setup() {
+    local started seconds
+    started=$(date +%s)
+
+    echo "=============================================="
+    echo " H3 EDITOR SETUP: $(label)"
+    echo "=============================================="
+    preflight
+
+    say "INITIAL ENVIRONMENT"
+    df -h "$WORKSPACE"
+    "$PY" --version
+    nvidia-smi
+
+    check_comfy_unchanged
+    check_editor_unchanged
+    stop_comfy
+
+    say "COMFYUI $COMFY_TAG"
+    git -C "$COMFY" fetch origin --tags
+    git -C "$COMFY" rev-parse "$COMFY_TAG" >/dev/null
+    git -C "$COMFY" checkout --detach "$COMFY_TAG"
+    keep_gpu_packages
+    pip_install "$COMFY"
+
+    say "H3 EDITOR: $(label)"
+    get_editor
+    git -C "$EDITOR_DIR" checkout --detach "$(wanted_rev)"
+    pip_install "$EDITOR_DIR"
+
+    say "MODELS"
+    mkdir -p "$MODELS"
+    download_models
+    download_workflow
+
+    record_versions
+    start_comfy
+    touch "$DONE"
+
+    say "INSTALLED MODELS"
+    ls -lh "$MODELS/diffusion_models" "$MODELS/loras"
+    du -sh "$MODELS"
+    df -h "$WORKSPACE"
+
+    seconds=$(($(date +%s) - started))
+    echo
+    echo "=============================================="
+    echo " FINISHED in $((seconds / 60))m $((seconds % 60))s"
+    echo " H3 Editor: $(label)"
+    echo " Versions:  $VERSIONS"
+    echo " Switch editor: bash $SELF original   (or: mine)"
+    echo "=============================================="
+    if [ "$CHOICE" = original ]; then original_note; fi
+}
+
+switch_editor() {
+    local before
+    preflight
+    check_editor_unchanged
+
+    say "SWITCHING TO $(label)"
+    get_editor # before stopping ComfyUI, so a network problem changes nothing
+    before=$(git -C "$EDITOR_DIR" rev-parse HEAD)
+    stop_comfy
+    git -C "$EDITOR_DIR" checkout --detach "$(wanted_rev)"
+    if ! git -C "$EDITOR_DIR" diff --quiet "$before" HEAD -- requirements.txt; then
+        keep_gpu_packages
+        pip_install "$EDITOR_DIR"
+    fi
+    echo "$(date): switched to $(label), $(git -C "$EDITOR_DIR" rev-parse HEAD)" >>"$VERSIONS"
+    start_comfy
+
+    echo
+    echo "Done: H3 Editor is now $(label). Reopen it and press Ctrl+F5."
+    if [ "$CHOICE" = original ]; then original_note; fi
+}
+
+show_status() {
+    local head
+    [ -d "$EDITOR_DIR/.git" ] || die "H3 Editor is not installed. Run: bash $SELF"
+    head=$(git -C "$EDITOR_DIR" rev-parse HEAD)
+    case "$head" in
+        "$MINE_REV") echo "H3 Editor: your version ($head)" ;;
+        "$ORIGINAL_REV") echo "H3 Editor: the original ($head)" ;;
+        *) echo "H3 Editor: a different version ($head). 'bash $SELF mine' installs the current one." ;;
+    esac
+    supervisorctl status comfyui || true
+}
+
+# Keeps a copy in the workspace for the switching commands, however the script was started.
+keep_copy() {
+    local from=${BASH_SOURCE[0]:-}
+    if [ -d "$WORKSPACE" ] && [ -f "$from" ] && ! [ "$from" -ef "$SELF" ]; then
+        cp "$from" "$SELF"
+    fi
+}
+
+main() {
+    case "${1:-}" in
+        "")
+            keep_copy
+            setup
+            ;;
+        mine | original)
+            CHOICE=$1
+            keep_copy
+            if [ -f "$DONE" ]; then switch_editor; else setup; fi
+            ;;
+        status) show_status ;;
+        *)
+            echo "Use: bash h3.sh [original | mine | status]"
+            exit 2
+            ;;
+    esac
+}
+
+main "$@"
