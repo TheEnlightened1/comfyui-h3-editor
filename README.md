@@ -8,12 +8,19 @@ curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/v
 
 It installs ComfyUI v0.44.0, this fork's version of H3 Editor and the models. Running it again is safe: files already downloaded are kept.
 
+**To update the editor on an instance already set up** (a minute or so, no reinstall):
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/vast-setup/h3.sh -o /workspace/h3.sh && bash /workspace/h3.sh mine
+```
+
 ## Switching editors
 
 | Command | Result |
 |---|---|
+| `bash /workspace/h3.sh previous` | This fork as it was before the last update (without the camera controls) |
 | `bash /workspace/h3.sh original` | The original H3 Editor 0.18.1 |
-| `bash /workspace/h3.sh mine` | Back to this fork's version |
+| `bash /workspace/h3.sh mine` | Back to this fork's current version |
 | `bash /workspace/h3.sh status` | Shows which one is installed |
 
 On an instance already set up, switching only swaps the editor and restarts ComfyUI. Afterwards, reopen the editor and press Ctrl+F5. On a new instance, either command runs the whole setup with that editor.
@@ -25,7 +32,8 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Item | Detail |
 |---|---|
 | ComfyUI | v0.44.0. The instance's PyTorch and NumPy builds are kept |
-| H3 Editor, this fork | `97dd0ea`: independent reference videos, Pika H3 Flex, render time on takes |
+| H3 Editor, this fork | `38fe949`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check |
+| H3 Editor, this fork, previous | `97dd0ea`: the same without the camera moves and camera check |
 | H3 Editor, original | `171ded8` (0.18.1), by [igorls](https://github.com/igorls/comfyui-h3-editor), GPL-3.0 |
 | Diffusion models | MiniMax H3 Ref2VA pruned INT8; Singularity V1.3 pruned INT8 |
 | Text encoder and VAEs | Qwen3-VL 32B NVFP4; H3 video and audio VAEs |
@@ -36,7 +44,7 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 
 Edit `h3.sh` on this branch (`vast-setup`).
 
-- **A new editor version:** change `MINE_REV` to the full commit hash, after pushing that commit to the fork.
+- **A new editor version:** move the old `MINE_REV` to `PREVIOUS_REV`, and change `MINE_REV` to the full commit hash, after pushing that commit to the fork.
 - **A new model:** add a line under `download_models`.
 
 Then run the command at the top again on the instance. `mine` only switches the editor; it does not download new models.

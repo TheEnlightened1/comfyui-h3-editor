@@ -3,10 +3,11 @@
 #
 #   bash /workspace/h3.sh            set up the instance with your version of H3 Editor
 #   bash /workspace/h3.sh original   use the original H3 Editor instead
-#   bash /workspace/h3.sh mine       go back to your version
+#   bash /workspace/h3.sh previous   use your version as it was before the last update
+#   bash /workspace/h3.sh mine       go back to your current version
 #   bash /workspace/h3.sh status     show which version is installed
 #
-# On an instance this script has already set up, "original" and "mine" only swap
+# On an instance this script has already set up, "original", "previous" and "mine" only swap
 # the editor and restart ComfyUI. On a new one they run the whole setup first.
 # Running it again is safe: files already downloaded are kept.
 set -Eeuo pipefail
@@ -16,8 +17,10 @@ set -Eeuo pipefail
 # --------------------------------------------------------------------------
 COMFY_TAG=v0.44.0
 
-# Your version: reference videos, Pika H3 Flex and render times.
-MINE_REV=97dd0ea9508d83dded514a6d20b1d847e31788cb
+# Your version: reference videos, Pika H3 Flex, render times and camera controls.
+MINE_REV=38fe9495d27be465f4632848b6a8bb100ac8cab3
+# Your version before the last update, to go back to: without the camera controls.
+PREVIOUS_REV=97dd0ea9508d83dded514a6d20b1d847e31788cb
 MINE_URL=${H3_MINE_URL:-https://github.com/TheEnlightened1/comfyui-h3-editor.git}
 
 # The original H3 Editor 0.18.1.
@@ -80,6 +83,7 @@ advice() {
     [ "$COMFY_STOPPED" = 1 ] || return 0
     echo "ComfyUI is stopped. To start it as things are: supervisorctl start comfyui"
     if [ "$CHOICE" = mine ]; then
+        echo "If the last update is the problem, go back: bash $SELF previous"
         echo "If your version is the problem, use the original: bash $SELF original"
     fi
 }
@@ -99,15 +103,23 @@ on_error() {
 trap 'on_error $LINENO' ERR
 
 label() {
-    if [ "$CHOICE" = mine ]; then echo "your version"; else echo "the original H3 Editor"; fi
+    case "$CHOICE" in
+        mine) echo "your version" ;;
+        previous) echo "your previous version" ;;
+        *) echo "the original H3 Editor" ;;
+    esac
 }
 
 wanted_rev() {
-    if [ "$CHOICE" = mine ]; then echo "$MINE_REV"; else echo "$ORIGINAL_REV"; fi
+    case "$CHOICE" in
+        mine) echo "$MINE_REV" ;;
+        previous) echo "$PREVIOUS_REV" ;;
+        *) echo "$ORIGINAL_REV" ;;
+    esac
 }
 
 wanted_url() {
-    if [ "$CHOICE" = mine ]; then echo "$MINE_URL"; else echo "$ORIGINAL_URL"; fi
+    if [ "$CHOICE" = original ]; then echo "$ORIGINAL_URL"; else echo "$MINE_URL"; fi
 }
 
 preflight() {
@@ -325,7 +337,7 @@ setup() {
     echo " FINISHED in $((seconds / 60))m $((seconds % 60))s"
     echo " H3 Editor: $(label)"
     echo " Versions:  $VERSIONS"
-    echo " Switch editor: bash $SELF original   (or: mine)"
+    echo " Switch editor: bash $SELF original   (or: previous, mine)"
     echo "=============================================="
     if [ "$CHOICE" = original ]; then original_note; fi
 }
@@ -358,6 +370,7 @@ show_status() {
     head=$(git -C "$EDITOR_DIR" rev-parse HEAD)
     case "$head" in
         "$MINE_REV") echo "H3 Editor: your version ($head)" ;;
+        "$PREVIOUS_REV") echo "H3 Editor: your previous version ($head). 'bash $SELF mine' installs the current one." ;;
         "$ORIGINAL_REV") echo "H3 Editor: the original ($head)" ;;
         *) echo "H3 Editor: a different version ($head). 'bash $SELF mine' installs the current one." ;;
     esac
@@ -378,14 +391,14 @@ main() {
             keep_copy
             setup
             ;;
-        mine | original)
+        mine | previous | original)
             CHOICE=$1
             keep_copy
             if [ -f "$DONE" ]; then switch_editor; else setup; fi
             ;;
         status) show_status ;;
         *)
-            echo "Use: bash h3.sh [original | mine | status]"
+            echo "Use: bash h3.sh [original | previous | mine | status]"
             exit 2
             ;;
     esac
