@@ -3572,6 +3572,35 @@ def failure(entry):
     return "The render finished without saving a video."
 
 
+# The nodes that sample a render: its first pass and a final's refine.
+SAMPLING_NODES = ("15", "90")
+
+
+def render_time(entry):
+    """How long ComfyUI took over a finished render, from the times it stamps on its history entry.
+
+    From the start of the prompt to its success, so the wait in the queue is left out and any model loading is in.
+    render_cached says a sampling pass was reused from an earlier render, which makes the time no measure of the
+    work. Empty when the history does not say.
+    """
+    stamps, reused = {}, False
+    for message in ((entry or {}).get("status") or {}).get("messages") or []:
+        if not isinstance(message, (list, tuple)) or len(message) != 2 or not isinstance(message[1], dict):
+            continue
+        name, detail = message
+        if name in ("execution_start", "execution_success"):
+            if isinstance(detail.get("timestamp"), (int, float)):
+                stamps[name] = detail["timestamp"]
+        elif name == "execution_cached":
+            reused = any(node in SAMPLING_NODES for node in detail.get("nodes") or ())
+    if len(stamps) != 2:
+        return {}
+    seconds = round((stamps["execution_success"] - stamps["execution_start"]) / 1000.0, 1)
+    if seconds <= 0:
+        return {}
+    return dict({"render_seconds": seconds}, **({"render_cached": True} if reused else {}))
+
+
 SCAN_EVERY = 10.0
 WATCHING = {"folders": set(), "scanned": 0.0}
 
@@ -3635,6 +3664,7 @@ async def watch_once():
                 if job.get("track") and not job.get("splice"):
                     await lay_track(path, job["track"])
                 info = await probe_file(path)
+                info.update(render_time(entry))
                 if sheets:
                     info["sprite"] = sheets[0]
                 finished.append((job, file, info, None))

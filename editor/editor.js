@@ -6765,6 +6765,16 @@ function formatParamValue(value) {
   return String(value);
 }
 
+// How long ComfyUI took over a take, as one would say it: 8.4 s, 42 s, 3 min 05 s, 1 h 02 min.
+function renderTimeText(seconds) {
+  if (seconds < 9.95) return seconds.toFixed(1) + " s";
+  const whole = Math.round(seconds);
+  const two = (number) => String(number).padStart(2, "0");
+  if (whole < 60) return whole + " s";
+  if (whole < 3600) return Math.floor(whole / 60) + " min " + two(whole % 60) + " s";
+  return Math.floor(whole / 3600) + " h " + two(Math.floor(whole / 60) % 60) + " min";
+}
+
 function takeParamSections(clip, take) {
   if (!take) return [];
   const m = take.models || {};
@@ -6782,6 +6792,7 @@ function takeParamSections(clip, take) {
     take.seed !== undefined && take.seed !== null ? { key: "seed", label: "Seed", value: String(take.seed) } : null,
     Array.isArray(size) && size.length >= 2 ? { key: "size", label: "Size", value: size[0] + " × " + size[1] } : null,
     take.frames ? { key: "frames", label: "Duration", value: take.frames + " frames (" + (take.frames / FPS).toFixed(2) + "s)" } : null,
+    take.render_seconds ? { key: "render_time", label: "Render time", value: renderTimeText(take.render_seconds) + (take.render_cached ? " (sampling reused from an earlier render)" : "") } : null,
     take.finished ? { key: "finished", label: "Finished from", value: "Take " + ((clip.takes.findIndex((t) => t.id === take.finished) + 1) || take.finished) } : null,
     take.upscaler ? { key: "upscaler_name", label: "Video upscaler", value: take.upscaler + (take.detail !== undefined ? " (detail " + take.detail + ")" : "") } : null,
     m.video_upscaler ? { key: "video_upscaler", label: "Upscaler model", value: m.video_upscaler } : null,
@@ -6986,6 +6997,7 @@ function takeSummaryStrip(clip, current, comparison) {
     if (m.steps || m.sampler) addChip([m.steps ? m.steps + " steps" : "", m.sampler || ""].filter(Boolean).join(" · "));
     const sz = current.size || m.sample_size;
     if (Array.isArray(sz) && sz.length >= 2) addChip(sz[0] + "×" + sz[1]);
+    if (current.render_seconds) addChip("Rendered in " + renderTimeText(current.render_seconds) + (current.render_cached ? " (reused)" : ""));
     const loraCount = (m.loras || []).length;
     if (loraCount) addChip(loraCount + (loraCount === 1 ? " LoRA" : " LoRAs"));
     const patchCount = (m.patches || []).length;

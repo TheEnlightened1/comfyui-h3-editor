@@ -5849,6 +5849,10 @@ def finish_render(project, job_id, file, info):
         take["sprite"] = info["sprite"]
     if info.get("strip"):
         take["strip"] = info["strip"]
+    # How long ComfyUI took, where it said: seconds, and whether a sampling pass came from its cache.
+    for key in ("render_seconds", "render_cached"):
+        if info.get(key):
+            take[key] = info[key]
     if job.get("edit"):
         take["edit"] = {key: value for key, value in job["edit"].items() if key not in ("file", "subfolder", "frames")}
         if not job.get("finished"):
