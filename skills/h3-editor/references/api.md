@@ -609,7 +609,10 @@ The sound is the first pass's. A take records its picture size in `size` and wha
 `profile_lora_strength`, for a final `upscaler`, `lora` and `lora_strength`, and the
 project's own LoRAs as `loras`: `[{"file", "strength"}, ...]`, and the model patches it ran with as
 `patches`: `[{"node", "inputs"}, ...]`, each with every value its node got, defaults included. Finals from before this record
-`upscale` instead of `size`.
+`upscale` instead of `size`. A take also records `render_seconds`, ComfyUI's own time from the
+start of the render to its success (the wait in the queue is left out, any model loading is in),
+and `render_cached: true` when ComfyUI reused a sampling pass from an earlier render. Takes
+made before this have neither.
 
 ## Replies and errors
 
