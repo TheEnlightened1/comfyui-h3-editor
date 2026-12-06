@@ -17,10 +17,10 @@ set -Eeuo pipefail
 # --------------------------------------------------------------------------
 COMFY_TAG=v0.44.0
 
-# Your version: reference videos, Pika H3 Flex, render times and camera controls.
-MINE_REV=38fe9495d27be465f4632848b6a8bb100ac8cab3
-# Your version before the last update, to go back to: without the camera controls.
-PREVIOUS_REV=97dd0ea9508d83dded514a6d20b1d847e31788cb
+# Your version: reference videos, Pika H3 Flex, render times, camera controls, reference size and the @Name warning.
+MINE_REV=f907ec0d25f2ba51245922974c3629851b00f9c8
+# Your version before the last update, to go back to: without reference size and the @Name warning.
+PREVIOUS_REV=38fe9495d27be465f4632848b6a8bb100ac8cab3
 MINE_URL=${H3_MINE_URL:-https://github.com/TheEnlightened1/comfyui-h3-editor.git}
 
 # The original H3 Editor 0.18.1.
