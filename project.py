@@ -1383,6 +1383,18 @@ def clip_language(project, clip):
     return (clip.get("language") or project.get("language") or LANGUAGE).strip()
 
 
+def clip_ref_size(project, clip):
+    """How H3 Take sizes this clip's reference pictures: the clip's own choice, else the project's, else "match".
+
+    "match" scales each picture down to the render's pixel area. "max" keeps up to 2048 pixels on its short edge,
+    which is sharper and slower. Anything else is read as "match", so an old or hand-edited project still renders.
+    """
+    for source in (clip, project):
+        if source.get("ref_image_size") in REF_IMAGE_SIZES:
+            return source["ref_image_size"]
+    return "match"
+
+
 def clip_voice(project, clip):
     """The cast member whose voice the speaker uses: named with @ in Who speaks, and holding a voice.
 
@@ -2252,7 +2264,7 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
             "prompt": clip_prompt(project, clip), "width": size["width"], "height": size["height"],
             "length": length, "checkpoint": "ref2va", "anchor": "none", "mid_frames": "",
             "video_mode": "off", "hold_frames": 39, "strength": "hold", "keep": 0.0, "align": "av", "video_feather": 0,
-            "audio_hold": "off", "audio_feather": 8, "ref_image_size": "match"}},
+            "audio_hold": "off", "audio_feather": 8, "ref_image_size": clip_ref_size(project, clip)}},
         "9": {"class_type": "H3LivePreview", "inputs": {
             "model": ["5", 0], "audio_vae": ["4", 0], "folder": "%s/%s/preview" % (ROOT, folder)}},
         "11": {"class_type": "KSamplerSelect", "inputs": {"sampler_name": profile["sampler"]}},
@@ -3623,10 +3635,10 @@ HANDOVER = 9
 MERGE_FRAMES = 63
 CLIP_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "seed",
                "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion",
-               "ref_videos")
+               "ref_videos", "ref_image_size")
 TEXT_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
 PROJECT_FIELDS = ("style", "format", "language", "profile", "loras", "patches", "hybrid", "realism", "checkpoints", "text_encoder", "text_projection", "text_conditioner",
-                  "vae", "audio_vae", "sizes")
+                  "vae", "audio_vae", "sizes", "ref_image_size")
 # The model files set_project names, and their keys in the project's models. A projection only
 # applies to a 4B or 8B text encoder; one that does not fit it gives way to one that does.
 PROJECT_MODEL_FIELDS = {**PROJECT_ENCODERS, "text_projection": "projection", "text_conditioner": "conditioner"}
@@ -3646,6 +3658,8 @@ REFMOD_PREFIX = "refmod:"
 # A cast member can have several pictures, the main one included. H3 takes this many pictures in one shot.
 CAST_PICTURES = 8
 H3_PICTURES = 9
+# How H3 Take sizes reference pictures (see clip_ref_size).
+REF_IMAGE_SIZES = ("match", "max")
 PICTURES = (".png", ".jpg", ".jpeg", ".webp")
 BIN_FIELDS = ("name",)
 LINK_MODES = ("extend_after", "extend_before", "bridge", "merge")
@@ -3935,6 +3949,8 @@ def clean_clip_fields(fields):
     if "ref_videos" in out:
         # An empty list means none, and none is stored as no key at all.
         out["ref_videos"] = clean_ref_videos(out["ref_videos"]) or None
+    if out.get("ref_image_size") is not None and out["ref_image_size"] not in REF_IMAGE_SIZES:
+        raise ValueError("ref_image_size is %s, or null for the project's" % " or ".join(REF_IMAGE_SIZES))
     if out.get("profile") is not None and not isinstance(out["profile"], str):
         raise ValueError("profile is a profile id, or null for the project's")
     if "bin" in out and out["bin"] is not None and not isinstance(out["bin"], str):
@@ -4198,7 +4214,7 @@ def update_clip(project, clip_id, fields):
     if "mid_guides" in fields or (("seconds" in fields or "sprite" in fields) and clip.get("mid_guides")):
         fields["mid_guides"] = clean_mid_guides(dict(clip, **fields))
     for key, value in fields.items():
-        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion", "ref_videos"):
+        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion", "ref_videos", "ref_image_size"):
             clip.pop(key, None)
         else:
             clip[key] = value
@@ -4919,6 +4935,15 @@ def set_project(project, fields):
             if chosen:
                 project["sizes"] = chosen
             continue
+        if key == "ref_image_size":
+            # "match" is the usual, and is stored as no key at all, so a project that never set it is unchanged.
+            if value is not None and value not in REF_IMAGE_SIZES:
+                raise ValueError("ref_image_size is %s, or null for the usual" % " or ".join(REF_IMAGE_SIZES))
+            if value in (None, "match"):
+                project.pop("ref_image_size", None)
+            else:
+                project["ref_image_size"] = value
+            continue
         if key == "realism":
             # None goes back to the usual strength.
             if value is None:
@@ -5176,6 +5201,9 @@ def render_models(graph):
             used["shift_audio"] = graph["5"]["inputs"]["shift_audio"]
     if "10" in graph and "width" in graph["10"]["inputs"] and "height" in graph["10"]["inputs"]:
         used["sample_size"] = [graph["10"]["inputs"]["width"], graph["10"]["inputs"]["height"]]
+    if "10" in graph and graph["10"]["inputs"].get("ref_image_size") == "max":
+        # Recorded only when it is not the usual, so every other take's record is as it was.
+        used["ref_image_size"] = "max"
     if "11" in graph and graph["11"]["class_type"] != "KSamplerSelect":
         sampler_inputs = {k: v for k, v in graph["11"]["inputs"].items() if not isinstance(v, list)}
         if sampler_inputs:

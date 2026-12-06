@@ -1141,6 +1141,36 @@ function inputPicture(clip, key, asset, label) {
   return button;
 }
 
+// The cast members @-named in a clip's "What happens" that the shot cannot place. The server turns an @Name into a
+// numbered subject only for a member ticked in the clip that has a picture or a RefMod; any other @Name goes to the
+// model as the written word, with no pictures. Names are read the way the server reads them: longest first,
+// anywhere in the text, capitals ignored. Returns [{ name, ticked, pictured }].
+function unplacedMentions(cast, clip) {
+  const chosen = new Set(clip.cast || []);
+  const placed = (person) => chosen.has(person.id) && Boolean(person.file || person.refmod);
+  const longest = (a, b) => b.name.length - a.name.length;
+  const pattern = (person, flags) => new RegExp("@" + person.name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), flags);
+  let text = String(clip.action || "");
+  for (const person of cast.filter(placed).sort(longest)) text = text.replace(pattern(person, "gi"), " ");
+  const found = [];
+  for (const person of cast.filter((p) => !placed(p) && p.name).sort(longest)) {
+    if (!pattern(person, "i").test(text)) continue;
+    found.push({ name: person.name, ticked: chosen.has(person.id), pictured: Boolean(person.file || person.refmod) });
+    text = text.replace(pattern(person, "gi"), " ");
+  }
+  return found;
+}
+
+// What to tell the user about each of them.
+function mentionNotes(rows) {
+  return rows.map((row) => row.pictured
+    ? "@" + row.name + " is not in this clip's cast, so the model gets the words “@" + row.name + "” and none of their pictures. Tick " + row.name + " under Cast in this clip."
+    : "@" + row.name + " has no picture, so “@" + row.name + "” stays as written in the prompt. Add a picture, or describe them in words.");
+}
+
+const REFERENCE_SIZES = [["match", "Match the render"], ["max", "Full size (slower)"]];
+const REFERENCE_SIZE_HINT = "Match shrinks each reference picture to the size of the render. Full size keeps up to 2048 pixels on its short side: more detail from your pictures, but slower and heavier on memory, and the refine pass of a final uses it too.";
+
 function castPicker(clip) {
   const title = document.createElement("h3");
   title.textContent = "Cast in this clip";
@@ -1175,7 +1205,13 @@ function castPicker(clip) {
   const hint = document.createElement("p");
   hint.className = "hint";
   hint.textContent = "Write @" + pictured[0].name + " in What happens to place them in the shot.";
-  return [title, picks, hint];
+  const usual = REFERENCE_SIZES.find(([id]) => id === (state.project.ref_image_size || "match"))[1];
+  const size = choice("Reference size", [["", "As the project: " + usual], ...REFERENCE_SIZES], clip.ref_image_size || "", (value) => {
+    if (value) clip.ref_image_size = value;
+    else delete clip.ref_image_size;
+  });
+  size.title = REFERENCE_SIZE_HINT;
+  return [title, picks, hint, size];
 }
 
 function renderCast() {
@@ -5841,9 +5877,21 @@ function renderScene(panel, selected = false) {
     head,
     section("Look", lookFields(), "look"),
     section("Format", [made, formatHint, ...sizeChoices()], "format"),
-    ...(state.profiles.length ? [section("Model", [model, modelHint, ...textEncoders, ...setupButton(), ...files], "model")] : []),
+    ...(state.profiles.length ? [section("Model", [model, modelHint, ...textEncoders, ...referenceSize(), ...setupButton(), ...files], "model")] : []),
     ...[loraSection(), patchSection(), hybridSection(), writingSection(), notesSection()].filter(Boolean),
   );
+}
+
+// How reference pictures are sized, for every clip that does not choose its own.
+function referenceSize() {
+  const pick = choice("Reference size", REFERENCE_SIZES, state.project.ref_image_size || "match", (value) => {
+    if (value === "match") delete state.project.ref_image_size;
+    else state.project.ref_image_size = value;
+  });
+  const hint = document.createElement("p");
+  hint.className = "hint";
+  hint.textContent = REFERENCE_SIZE_HINT;
+  return [pick, hint];
 }
 
 function lookFields() {
@@ -6428,7 +6476,20 @@ function drawInspector() {
     field("Camera", clip.camera, (v) => (clip.camera = v), { placeholder: "Slow push in" }),
     duration.wrap,
   );
-  const happens = field(clip.motion ? "Character / scene notes" : "What happens", clip.action, (v) => (clip.action = v), {
+  // An @Name the shot cannot place (see unplacedMentions) is flagged under the box as it is typed. Not a .hint: those
+  // longer than a line fold away until Help is on, and this one must always show.
+  const mentionNote = document.createElement("p");
+  mentionNote.className = "mention-note";
+  const showMentions = () => {
+    const notes = clip.motion ? [] : mentionNotes(unplacedMentions(state.project.cast || [], clip));
+    mentionNote.textContent = notes.join(" ");
+    mentionNote.hidden = !notes.length;
+  };
+  showMentions();
+  const happens = field(clip.motion ? "Character / scene notes" : "What happens", clip.action, (v) => {
+    clip.action = v;
+    showMentions();
+  }, {
     big: true,
     placeholder: clip.motion
       ? "Optional: brief hair, outfit or style note."
@@ -6441,6 +6502,7 @@ function drawInspector() {
   if (state.tab === "shot" && clip.motion) parts.push(motionSection(clip));
   if (state.tab === "shot") parts.push(section("Shot", [
     happens,
+    mentionNote,
     timing,
     ...(!clip.motion && state.project.cast?.some((p) => p.file || p.refmod) ? castPicker(clip) : []),
     ...framesFor(clip),
