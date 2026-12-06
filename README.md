@@ -280,6 +280,17 @@ from the sides and top of the frame, not a measure of the camera: a background
 drifting right is a pan or truck to the left, or an arc to the right. It says
 *unsure*, and warns of nothing, when something large moves or the take cuts.
 
+**Reference size.** **Reference size**, under the project's **Model** and on a clip
+beside its cast, chooses how your reference pictures reach H3. *Match the render*
+shrinks each to the render's size, which is the usual. *Full size* keeps up to
+2048 pixels on the short side: more of your pictures, but slower and heavier on
+memory, and a final's refine pass uses it too. A clip's choice beats the
+project's.
+
+**@Names that are not placed.** If **What happens** names a cast member who is
+not ticked under **Cast in this clip**, or has no picture, a note says so: the
+model would get the written name and none of their pictures.
+
 **Music and narration.** **Add sound** on the timeline lays a sound file under
 the cut at the playhead, on a lane of its own. Drag it to move it, up or down to
 change its lane, and drag its ends to trim it; its volume is in the panel on

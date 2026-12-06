@@ -44,6 +44,9 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `test_camera_check.py` | The camera check on takes: moves read from synthetic pictures, what a camera line asks, the route |
 | `camera.test.mjs` | The camera picker's sentences and a take's camera rows, run with the frontend tests |
 | `camera_sentences.json` | Every move the picker writes, with what the check takes each to ask |
+| `test_reference_size_and_mentions.py` | Reference size (project, clip, both passes, the take's record) and the @Names a shot cannot place, built as real prompts |
+| `reference_size_and_mentions.test.mjs` | The editor's warning for an @Name the shot cannot place, run with the frontend tests |
+| `mention_cases.json` | The mention cases both of those run |
 
 ## What is normalised
 

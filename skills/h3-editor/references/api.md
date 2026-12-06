@@ -116,6 +116,7 @@ the end) and `place` (default true). Returns `{"clip", "item"}`.
 | `seed` | A whole number repeats a result; `null` gives a new one at each render |
 | `first`, `last` | Picture assets the shot starts or ends on exactly. `null` removes one |
 | `mid_guides` | Experimental interior guides for a generated shot. Array of `{"frame":34,"file":"pose.png","subfolder":"h3take_projects/film/assets"}`. Set `[]` to clear. |
+| `ref_image_size` | How H3 Take sizes this clip's reference pictures: `match` (each shrunk to the render's size) or `max` (up to 2048 pixels on the short side, slower). `null` follows the project's. |
 | `ref_videos` | Up to 3 independent reference videos for a generated shot: movement to perform, not footage to extend. See Reference videos below. Set `[]` or `null` to clear. |
 | `track` | A sound asset plus `from`, the second of it at the clip's first frame. The picture is generated to that slice, and the take keeps the exact sound. `null` removes it |
 | `bin` | The id of the bin the clip is filed in. `null` takes it out |
@@ -319,7 +320,7 @@ needs a render.
 
 `set_project`: `fields`: `style` (applies to every clip), `format` (a positive integer
 ratio between `1:8` and `8:1`, including `3:2`, `4:3`, `7:5` and `21:9`),
-`language` (for example `English` or `Portuguese`), and `profile`, the checkpoint
+`language` (for example `English` or `Portuguese`), `ref_image_size` (`match`, the usual, or `max`: how reference pictures are sized, see the clip field of the same name), and `profile`, the checkpoint
 family new renders use (`hyperflow`, the default, `h3_turbo`, `pi_h3`, `lightx2v`, `h3`, `singularity`, `dasiwa`,
 `dasiwa_turbo`, `dasiwa_v5`, `eros`, `prism`, `sulphur3`, `triprism` or `pika_flex`). `GET /projects` lists the profiles with whether each is installed;
 pick only an `available` one. `pi_h3` is for drafts: its finals, and its drafts when finished, render on `hyperflow`. A new project starts on the first installed profile, and a
