@@ -35,7 +35,7 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | H3 Editor, this fork | `f907ec0`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning |
 | H3 Editor, this fork, previous | `38fe949`: the same without reference size and the @Name warning |
 | H3 Editor, original | `171ded8` (0.18.1), by [igorls](https://github.com/igorls/comfyui-h3-editor), GPL-3.0 |
-| Diffusion models | MiniMax H3 Ref2VA pruned INT8; Singularity V1.3 pruned INT8 |
+| Diffusion models | MiniMax H3 Ref2VA pruned INT8; HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`) |
 | Text encoder and VAEs | Qwen3-VL 32B NVFP4; H3 video and audio VAEs |
 | LoRAs | Pika Turbo 4-step and HD 8-step; Pika Flex 6-step |
 | Other | Latent upscaler, TAEH3 preview, Pika's Flex workflow |

@@ -35,9 +35,9 @@ download_models() {
     local H3="$HF/Comfy-Org/MiniMax-H3/resolve/main"
     local PIKA="$HF/Pika-Labs/Pika-H3-Flex-Turbo-LoRA/resolve/main"
 
-    # MiniMax H3 Ref2VA, and Singularity V1.3
+    # MiniMax H3 Ref2VA, and HyperFlow H3 Flash Ref2VA (the editor looks for it in a hyperflow folder)
     model diffusion_models 21200000000 "$H3/diffusion_models/minimax_h3_ref2va_pruned_int8_convrot.safetensors"
-    model diffusion_models 21200000000 "$HF/WarmBloodAban/Minimax-h3_Singularity/resolve/main/Minimax-h3_Singularity_ref2va_Pruned_v1.3_int8.safetensors"
+    model diffusion_models/hyperflow 16433000936 "$HF/VideoRebirthAI/hyperflow-h3-flash/resolve/main/ref2va_int8_convrot_comfyui/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors"
 
     # Text encoder and VAEs
     model text_encoders 15800000000 "$H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
