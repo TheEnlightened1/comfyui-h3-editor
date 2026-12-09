@@ -8,6 +8,14 @@ curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/v
 
 It installs ComfyUI v0.44.0, this fork's version of H3 Editor and the models. Running it again is safe: files already downloaded are kept.
 
+**The lean install** (about 66 GB): only the models for PRISM, HyperFlow H3 Flash and AI-written prompts, plus the Video Helper Suite (VHS) nodes. It leaves out the base MiniMax H3 file and the Pika LoRAs.
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/vast-setup/h3.sh -o /workspace/h3.sh && bash /workspace/h3.sh lean
+```
+
+It ends with a list of what is installed, and what is still to do: the Realism Slider LoRA is from Civitai, which needs a login, so you upload it yourself as `models/loras/MMH3-Realism-V2.safetensors`. Run `lean` on an instance the full install set up, and it adds only what is missing.
+
 **To update the editor on an instance already set up** (a minute or so, no reinstall):
 
 ```bash
@@ -40,12 +48,23 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | LoRAs | Pika Turbo 4-step and HD 8-step; Pika Flex 6-step |
 | Other | Latent upscaler, TAEH3 preview, Pika's Flex workflow |
 
+**Lean install** (`h3.sh lean`) instead installs:
+
+| Item | Detail |
+|---|---|
+| Diffusion models | HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`, 16.4 GB); PRISM_DMAD_PDMD_int8 (20.3 GB) |
+| Text encoders | Qwen3-VL 32B NVFP4 (15.7 GB); Qwen3.5 9B W4A8 for AI-written prompts (7.3 GB, skipped if the disk is nearly full) |
+| VAEs and others | H3 video and audio VAEs; latent upscaler; TAEH3 preview |
+| Custom nodes | ComfyUI-VideoHelperSuite 1.7.10 (`775ae69`), with its Python packages. A problem with VHS never stops the rest |
+| Not installed | The Realism Slider (upload it yourself), the base MiniMax H3 file, the Pika LoRAs and workflow |
+
 ## Changing it
 
 Edit `h3.sh` on this branch (`vast-setup`).
 
 - **A new editor version:** move the old `MINE_REV` to `PREVIOUS_REV`, and change `MINE_REV` to the full commit hash, after pushing that commit to the fork.
-- **A new model:** add a line under `download_models`.
+- **A new model:** add a line under `download_models` (full install) or `download_models_lean` (lean).
+- **A new VHS version:** change `VHS_REV` to the full commit hash.
 
 Then run the command at the top again on the instance. `mine` only switches the editor; it does not download new models.
 

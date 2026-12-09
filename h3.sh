@@ -2,6 +2,8 @@
 # H3 Editor on a Vast.ai ComfyUI instance: sets everything up, and switches editor versions.
 #
 #   bash /workspace/h3.sh            set up the instance with your version of H3 Editor
+#   bash /workspace/h3.sh lean       the same, with only the models for PRISM + HyperFlow + AI-written
+#                                    prompts (about 66 GB), and the Video Helper Suite (VHS) nodes
 #   bash /workspace/h3.sh original   use the original H3 Editor instead
 #   bash /workspace/h3.sh previous   use your version as it was before the last update
 #   bash /workspace/h3.sh mine       go back to your current version
@@ -26,6 +28,10 @@ MINE_URL=${H3_MINE_URL:-https://github.com/TheEnlightened1/comfyui-h3-editor.git
 # The original H3 Editor 0.18.1.
 ORIGINAL_REV=171ded843bb2a0fa56d89707c7a6d3a109cd69c2
 ORIGINAL_URL=${H3_ORIGINAL_URL:-https://github.com/igorls/comfyui-h3-editor.git}
+
+# ComfyUI-VideoHelperSuite 1.7.10 (video upload and load nodes, combine, and more), installed by "lean".
+VHS_REV=775ae691ecbab6a6d09a2c186f95d130cf8a10d3
+VHS_URL=${H3_VHS_URL:-https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git}
 
 # --------------------------------------------------------------------------
 # Models. One line each: folder under models/, size in bytes, address.
@@ -56,6 +62,30 @@ download_models() {
     optional_model loras 2100000000 "$H3/loras/pika_h3_flex_ref2va_v1_bf16.safetensors"
 }
 
+# The lean set: PRISM for single shots, HyperFlow H3 Flash for extensions, and a text model that writes the prompts.
+# Left out: the base MiniMax H3 file and the Pika LoRAs (about 31 GB), which neither model above uses.
+download_models_lean() {
+    local HF=https://huggingface.co
+    local H3="$HF/Comfy-Org/MiniMax-H3/resolve/main"
+
+    # HyperFlow H3 Flash Ref2VA, for extensions (the editor looks for it in a hyperflow folder)
+    model diffusion_models/hyperflow 16433000936 "$HF/VideoRebirthAI/hyperflow-h3-flash/resolve/main/ref2va_int8_convrot_comfyui/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors"
+    # PRISM (Singularity x 10Eros Max), for single shots with complex movement
+    model diffusion_models 20284678584 "$HF/OliviaRossi/Minimax-h3_Singularity-x-10Eros-Max_PRISM/resolve/main/PRISM_DMAD_PDMD_int8.safetensors"
+
+    # Text encoder and VAEs, which both models read
+    model text_encoders 15687142551 "$H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors"
+    model vae 5207808496 "$H3/vae/minimax_h3_video_vae_fp16.safetensors"
+    model vae 605254808 "$H3/vae/minimax_h3_audio_vae_fp32.safetensors"
+
+    # Latent upscaler (Full finals) and live preview
+    model latent_upscale_models 690592992 "$HF/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
+    model vae_approx 22709752 "$HF/OzzyGT/taeh3/resolve/main/taeh3.safetensors"
+
+    # The text model the editor's writer uses to write prompts, run inside ComfyUI. Last, and skipped if the disk is nearly full.
+    optional_model text_encoders 7343591088 "$HF/Comfy-Org/MiniMax-H3-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors"
+}
+
 WORKFLOW_URL=https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/video_pika_h3_flex_ref2va.json
 
 # --------------------------------------------------------------------------
@@ -72,6 +102,7 @@ VERSIONS="$WORKSPACE/h3-install-versions.txt"
 CONSTRAINTS=/tmp/h3-editor-constraints.txt
 RESERVE=6000000000 # bytes always left free on the disk
 CHOICE=mine
+SET=full
 COMFY_STOPPED=0
 
 say() {
@@ -261,6 +292,48 @@ download_workflow() {
     fi
 }
 
+# The Video Helper Suite custom nodes, at the version named above. A problem here never stops the rest of the setup.
+install_vhs() {
+    local dir="$COMFY/custom_nodes/ComfyUI-VideoHelperSuite"
+    say "VIDEO HELPER SUITE (VHS) $(echo "$VHS_REV" | cut -c1-7)"
+    if [ ! -d "$dir/.git" ]; then
+        mkdir -p "$COMFY/custom_nodes"
+        git clone "$VHS_URL" "$dir" || { echo "VHS could not be downloaded. Nothing else is affected."; return 0; }
+    fi
+    if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no)" ]; then
+        echo "VHS has local changes, so it was left as it is."
+        return 0
+    fi
+    if ! git -C "$dir" cat-file -e "$VHS_REV^{commit}" 2>/dev/null; then
+        git -C "$dir" fetch "$VHS_URL" "$VHS_REV" || { echo "VHS $VHS_REV could not be fetched. Nothing else is affected."; return 0; }
+    fi
+    git -C "$dir" checkout --detach "$VHS_REV" || { echo "VHS could not be set to $VHS_REV. Nothing else is affected."; return 0; }
+    pip_install "$dir" || echo "VHS's Python packages could not be installed. Nothing else is affected; VHS may not load until they are."
+}
+
+# What the lean set has and what is still to do, in plain words.
+lean_summary() {
+    item() { if [ -f "$MODELS/$1" ]; then echo "  [x] $2"; else echo "  [ ] $2   <-- MISSING"; fi; }
+    say "WHAT YOU HAVE"
+    item diffusion_models/hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors "HyperFlow H3 Flash Ref2VA (extensions)"
+    item diffusion_models/PRISM_DMAD_PDMD_int8.safetensors "PRISM (single shots with complex movement)"
+    item text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors "H3 text encoder"
+    item text_encoders/qwen3.5_9b_w4a8_gptq.safetensors "Writing model for AI prompts (Write shots, provider: This ComfyUI)"
+    item loras/MMH3-Realism-V2.safetensors "Realism Slider LoRA"
+    if [ ! -f "$MODELS/loras/MMH3-Realism-V2.safetensors" ]; then
+        echo
+        echo "STILL TO DO: the Realism Slider is from Civitai, which needs a login, so upload it yourself:"
+        echo "  the base-H3 file of Realism Slider V2 -> $MODELS/loras/MMH3-Realism-V2.safetensors"
+        echo "  (the exact name; the editor then renumbers it for HyperFlow, and uses it on PRISM as it is)"
+        echo "  then refresh the editor, and a Realism row appears under LoRAs in the Project tab."
+    fi
+    if [ -d "$COMFY/custom_nodes/ComfyUI-VideoHelperSuite/.git" ]; then
+        echo "  [x] Video Helper Suite nodes"
+    else
+        echo "  [ ] Video Helper Suite nodes   <-- NOT INSTALLED"
+    fi
+}
+
 record_versions() {
     say "RECORDING SOFTWARE VERSIONS"
     {
@@ -319,17 +392,24 @@ setup() {
 
     say "MODELS"
     mkdir -p "$MODELS"
-    download_models
-    download_workflow
+    if [ "$SET" = lean ]; then
+        mkdir -p "$MODELS/loras" # where the Realism Slider is uploaded
+        download_models_lean
+        install_vhs
+    else
+        download_models
+        download_workflow
+    fi
 
     record_versions
     start_comfy
     touch "$DONE"
 
     say "INSTALLED MODELS"
-    ls -lh "$MODELS/diffusion_models" "$MODELS/loras"
-    du -sh "$MODELS"
-    df -h "$WORKSPACE"
+    ls -lh "$MODELS/diffusion_models" "$MODELS/loras" || true
+    du -sh "$MODELS" || true
+    df -h "$WORKSPACE" || true
+    if [ "$SET" = lean ]; then lean_summary; fi
 
     seconds=$(($(date +%s) - started))
     echo
@@ -391,6 +471,11 @@ main() {
             keep_copy
             setup
             ;;
+        lean)
+            SET=lean
+            keep_copy
+            setup
+            ;;
         mine | previous | original)
             CHOICE=$1
             keep_copy
@@ -398,7 +483,7 @@ main() {
             ;;
         status) show_status ;;
         *)
-            echo "Use: bash h3.sh [original | previous | mine | status]"
+            echo "Use: bash h3.sh [lean | original | previous | mine | status]"
             exit 2
             ;;
     esac
