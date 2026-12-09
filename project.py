@@ -232,6 +232,9 @@ REFINE_TAIL = "0.675, 0.385, 0.159, 0.0"
 # finals names the profile that renders a family's finals. A final's second pass starts at
 # refine_from in its own sigmas, or runs refine_sigmas, or refine_sigmas_text on the fl2va file
 # of a family that names one.
+# refine_with names the profile whose model redraws a final's second pass, while the family's own model draws
+# the first pass, and a draft whole: the shot keeps the family's framing and motion, and takes its picture from the
+# other model (see add_refine_model).
 PROFILES = {
     "hyperflow": {
         "title": "HyperFlow H3 Flash",
@@ -373,6 +376,17 @@ PROFILES = {
         # A final redraws the last two of those steps. The official workflow has no second LoRA, so the Realism
         # Slider is off unless the project sets it.
         "steps": {"draft": 6, "final": 6}, "sampler": "lcm", "refine_from": 4, "realism": 0.0,
+    },
+    # After the profiles of the baseline and Pika Flex: a new profile only follows them in the menu.
+    "prism_hyperflow": {
+        "title": "PRISM + HyperFlow finish",
+        "hint": "PRISM draws the shot and HyperFlow H3 Flash finishes its picture: a final's last steps, at the larger "
+                "size, run on HyperFlow, which gives PRISM's movement and prompt following HyperFlow's skin and texture. "
+                "For a single shot of hard movement, not for speech. Needs both models. Extend or bridge it on "
+                "HyperFlow.",
+        "unet": ["PRISM_DMAD_PDMD_int8.safetensors", "PRISM_DMAD_PDMD*"],
+        "steps": {"draft": 6, "final": 8}, "sampler": "euler", "scheduler": "beta57", "refine_sigmas": REFINE_TAIL,
+        "realism": 0.5, "refine_with": "hyperflow",
     },
 }
 DEFAULT_PROFILE = "hyperflow"
@@ -909,6 +923,10 @@ def profile_status(available):
         for key in PROFILE_LORAS:
             if profile.get(key) and pick_file(lora_names(profile, key), available) is None:
                 missing.append(profile[key][0])
+        other = PROFILES.get(profile.get("refine_with"))
+        if other and pick_file(other["unet"], available) is None:
+            # The model that finishes its finals. Without it a final still renders, its refine on the profile's own model.
+            missing.append(other["unet"][0])
         rows.append({"id": name, "title": profile["title"], "hint": profile["hint"],
                      "available": not missing, "missing": missing, "steps": profile["steps"],
                      "sampler": profile["sampler"], "scheduler": profile.get("scheduler") or "simple",
@@ -2564,6 +2582,11 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
                   or profile.get("refine_sigmas") or profile["refine_from"])
         )
         add_refine(graph, refine_size(project) if enlarged else (width, height), tail, models["latent_upscaler"])
+        if not (active_motion or config or edit or (isinstance(hyb, dict) and hyb.get("on") is True)):
+            # A profile that names another one's model for the refine pass gets its second pass drawn on it.
+            other = refine_model(project, profile, available)
+            if other:
+                add_refine_model(graph, project, clip, size, other, models, available, patches, own_loras)
         if "248" in graph:
             # Feed the SwapGuard-verified Pass-1 latent into Pass-2 upscaling.
             graph["82"]["inputs"]["samples"] = ["248", 0]
@@ -2740,6 +2763,72 @@ def add_refine(graph, size, tail, upscaler):
     graph["18"]["inputs"]["images"] = ["91", 0]
     # The refined picture is saved with the take as well: a clip that extends this one holds it in its own refine.
     graph["20"]["inputs"]["final"] = ["90", 0]
+
+
+# The nodes of a refine pass that runs on another profile's model (see add_refine_model): its loader at 300, the
+# Realism Slider at 301, the shift at 302 and the live preview at 303, then the project's and the clip's LoRAs from
+# 310 and the model patches from 320. None of them is used anywhere else.
+REFINE_MODEL_NODE = 300
+REFINE_LORA_NODE = 310
+REFINE_PATCH_NODE = 320
+
+
+def refine_model(project, profile, available=None):
+    """The profile whose model redraws a final's refine pass in place of this profile's own, with its id and file.
+
+    None when the profile names none, when that one's file is not installed (the refine then runs on the profile's
+    own model, as it would without the name), or when the project names a model of its own, which renders every clip.
+    Only a HyperFlow profile with no LoRA or sigmas of its own, on the same sampler, can: the pass keeps the
+    sampler and the tail of the profile that names it, and runs on HyperFlow's loader.
+    """
+    name = profile.get("refine_with")
+    other = PROFILES.get(name) if isinstance(name, str) else None
+    if (not other or (project.get("models") or {}).get("unet") or other.get("lora") or other.get("sigmas")
+            or other["sampler"] != profile["sampler"]):
+        return None
+    unet = pick_file(other["unet"], available)
+    if unet is None or not is_hyperflow(unet):
+        return None
+    return name, other, unet
+
+
+def add_refine_model(graph, project, clip, size, other, models, available, patches, loras):
+    """Draw a final's refine pass on another profile's model. The first pass, and the sound, are as they were.
+
+    The pass gets a chain of its own, built as the first pass's is: the model, the Realism Slider at that profile's
+    strength, the project's and the clip's LoRAs and patches, the shift and the live preview. Its conditioning is
+    the refine take's, as before, so held frames and pictures are unchanged. Its sigmas are the profile's own
+    refine_sigmas: HyperFlow reads its second time from the schedule that runs, so a tail written out as HyperFlow's
+    six-step one (REFINE_TAIL) needs nothing more.
+    loras and patches are what the first pass's chain was given.
+    """
+    _, profile, unet = other
+    graph[str(REFINE_MODEL_NODE)] = {"class_type": "H3HyperFlowLoader", "inputs": {"unet_name": unet, "weights_in": "auto"}}
+    model = [str(REFINE_MODEL_NODE), 0]
+    # The slider, as for the first pass: at this profile's strength, and half of it on a linked clip.
+    realism = realism_strength(project, size, profile) * (LINKED_REALISM if clip.get("link") else 1.0)
+    if realism and models.get("lora") and installed(models["lora"], available):
+        inputs = {"model": model, "lora_name": models["lora"], "strength": realism}
+        if size.get("lora_start_sigma") is not None:
+            inputs["start_sigma"] = size["lora_start_sigma"]
+        graph[str(REFINE_MODEL_NODE + 1)] = {"class_type": "H3Lora", "inputs": inputs}
+        model = [str(REFINE_MODEL_NODE + 1), 0]
+    for n, (file, strength, start) in enumerate(loras):
+        node = str(REFINE_LORA_NODE + n)
+        graph[node] = {"class_type": "H3Lora", "inputs": {"model": model, "lora_name": file, "strength": strength}}
+        if start < 1.0:
+            graph[node]["inputs"]["start_sigma"] = start
+        model = [node, 0]
+    for n, (row, known) in enumerate(project_patches(project, patches)):
+        node = str(REFINE_PATCH_NODE + n)
+        graph[node] = {"class_type": known["node"], "inputs": dict(patching.values(row, known), **{known["model"]: model})}
+        model = [node, 0]
+    shift, preview = str(REFINE_MODEL_NODE + 2), str(REFINE_MODEL_NODE + 3)
+    graph[shift] = {"class_type": "MiniMaxH3SigmaShift", "inputs": {
+        "model": model, "shift_video": project.get("shift", 12.0), "shift_audio": 3.0}}
+    graph[preview] = {"class_type": "H3LivePreview", "inputs": {
+        "model": [shift, 0], "audio_vae": graph["9"]["inputs"]["audio_vae"], "folder": graph["9"]["inputs"]["folder"]}}
+    graph["88"]["inputs"]["model"] = [preview, 0]
 
 
 # A long take is one generation, not a chain: nothing is ever conditioned on a finished clip, so nothing piles up,
@@ -5240,6 +5329,11 @@ def render_models(graph):
             refine["sampler"] = (graph["86"]["inputs"].get("sampler_name")
                                  or graph["86"]["inputs"].get("sampler")
                                  or graph["86"]["class_type"])
+        if str(REFINE_MODEL_NODE) in graph:
+            # Recorded only when the refine ran on a model of its own, so every other take's record is as it was.
+            refine["unet"] = graph[str(REFINE_MODEL_NODE)]["inputs"]["unet_name"]
+            if str(REFINE_MODEL_NODE + 1) in graph:
+                refine["lora_strength"] = graph[str(REFINE_MODEL_NODE + 1)]["inputs"]["strength"]
         used["refine"] = refine
     if "94" in graph:
         used["profile_lora"] = graph["94"]["inputs"]["lora_name"]
