@@ -26,7 +26,7 @@ curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/v
 
 | Command | Result |
 |---|---|
-| `bash /workspace/h3.sh previous` | This fork as it was before the last update (without reference size and the @Name warning) |
+| `bash /workspace/h3.sh previous` | This fork as it was before the last update (without the PRISM + HyperFlow finish) |
 | `bash /workspace/h3.sh original` | The original H3 Editor 0.18.1 |
 | `bash /workspace/h3.sh mine` | Back to this fork's current version |
 | `bash /workspace/h3.sh status` | Shows which one is installed |
@@ -40,8 +40,8 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Item | Detail |
 |---|---|
 | ComfyUI | v0.44.0. The instance's PyTorch and NumPy builds are kept |
-| H3 Editor, this fork | `f907ec0`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning |
-| H3 Editor, this fork, previous | `38fe949`: the same without reference size and the @Name warning |
+| H3 Editor, this fork | `2805dc7`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning, the PRISM + HyperFlow finish |
+| H3 Editor, this fork, previous | `f907ec0`: the same without the PRISM + HyperFlow finish |
 | H3 Editor, original | `171ded8` (0.18.1), by [igorls](https://github.com/igorls/comfyui-h3-editor), GPL-3.0 |
 | Diffusion models | MiniMax H3 Ref2VA pruned INT8; HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`) |
 | Text encoder and VAEs | Qwen3-VL 32B NVFP4; H3 video and audio VAEs |
