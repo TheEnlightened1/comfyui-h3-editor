@@ -322,8 +322,9 @@ needs a render.
 ratio between `1:8` and `8:1`, including `3:2`, `4:3`, `7:5` and `21:9`),
 `language` (for example `English` or `Portuguese`), `ref_image_size` (`match`, the usual, or `max`: how reference pictures are sized, see the clip field of the same name), and `profile`, the checkpoint
 family new renders use (`hyperflow`, the default, `h3_turbo`, `pi_h3`, `lightx2v`, `h3`, `singularity`, `dasiwa`,
-`dasiwa_turbo`, `dasiwa_v5`, `eros`, `prism`, `sulphur3`, `triprism` or `pika_flex`). `GET /projects` lists the profiles with whether each is installed;
-pick only an `available` one. `pi_h3` is for drafts: its finals, and its drafts when finished, render on `hyperflow`. A new project starts on the first installed profile, and a
+`dasiwa_turbo`, `dasiwa_v5`, `eros`, `prism`, `sulphur3`, `triprism`, `pika_flex` or `prism_hyperflow`). `GET /projects` lists the profiles with whether each is installed;
+pick only an `available` one. `pi_h3` is for drafts: its finals, and its drafts when finished, render on `hyperflow`. `prism_hyperflow` draws a shot on PRISM and
+finishes a final's picture on `hyperflow`: it needs both models, and a take's `models.refine` names the one that finished it. A new project starts on the first installed profile, and a
 project that names none renders on it. The format sets new renders and imports.
 Export fits every clip to the widest rendered take on the timeline.
 
@@ -602,7 +603,7 @@ rather than one call each.
 
 Steps depend on the project's profile: HyperFlow takes 4 for a draft and 6 for a final,
 MiniMax H3 Turbo 6 and 6, LightX2V H3 Turbo 4 and 8, the 20-step families (`h3`, `singularity`, `dasiwa`, `sulphur3`) 10 and 20,
-DaSiWa Turbo 8 and 8, and the 8-step turbo merges (`dasiwa_v5`, `eros`, `prism`, `triprism`) 6 and 8. `pika_flex`, and any
+DaSiWa Turbo 8 and 8, and the 8-step turbo merges (`dasiwa_v5`, `eros`, `prism`, `prism_hyperflow`, `triprism`) 6 and 8. `pika_flex`, and any
 checkpoint based on it, runs 6 on its own sigmas with the LCM sampler whatever step count is set, and refuses a render whose
 `loras` add its Flex LoRA a second time. A final's picture is then enlarged and its last steps redrawn at
 the larger size, so its take is 1920x1088 for 16:9, 1088x1920 for 9:16 and 1440x1440 for 1:1.

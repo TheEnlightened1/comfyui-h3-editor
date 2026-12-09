@@ -32,7 +32,7 @@ made with it, shot by shot.
   up to 1920 pixels, with a realism LoRA for natural skin.
 - **Pick the model, per project or per clip.** HyperFlow H3 Flash, MiniMax H3,
   its Turbo, LightX2V Turbo, pi-H3 and Pika Flex LoRAs, Singularity, DaSiWa, 10Eros Max, PRISM,
-  Sulphur 3 and TriPRISM TurboFusion are built in, and a clip
+  Sulphur 3 and TriPRISM TurboFusion are built in, with PRISM + HyperFlow finish (PRISM draws the shot, HyperFlow finishes its picture), and a clip
   can render on a different one than the rest of the project. Any other H3
   checkpoint works too: pick its file, set its steps, sampler and scheduler,
   and save it as a preset for every project.

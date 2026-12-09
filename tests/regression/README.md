@@ -47,6 +47,7 @@ Python 3.12 is what the baseline was captured with. Node 18 or newer is needed f
 | `test_reference_size_and_mentions.py` | Reference size (project, clip, both passes, the take's record) and the @Names a shot cannot place, built as real prompts |
 | `reference_size_and_mentions.test.mjs` | The editor's warning for an @Name the shot cannot place, run with the frontend tests |
 | `mention_cases.json` | The mention cases both of those run |
+| `test_prism_hyperflow.py` | The PRISM + HyperFlow finish profile: what a final adds to PRISM's graph (four nodes and one input), a finished draft, linked clips, the fallbacks, and that no other profile changes |
 
 ## What is normalised
 
