@@ -8,7 +8,7 @@ curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/v
 
 It installs ComfyUI v0.44.0, this fork's version of H3 Editor and the models. Running it again is safe: files already downloaded are kept.
 
-**The lean install** (about 66 GB): only the models for PRISM, HyperFlow H3 Flash and AI-written prompts, plus the Video Helper Suite (VHS) nodes. It leaves out the base MiniMax H3 file and the Pika LoRAs.
+**The lean install** (about 59 GB): only the models for PRISM and HyperFlow H3 Flash, plus the Video Helper Suite (VHS) nodes. It leaves out the base MiniMax H3 file and the Pika LoRAs.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/vast-setup/h3.sh -o /workspace/h3.sh && bash /workspace/h3.sh lean
@@ -53,7 +53,7 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Item | Detail |
 |---|---|
 | Diffusion models | HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`, 16.4 GB); PRISM_DMAD_PDMD_int8 (20.3 GB) |
-| Text encoders | Qwen3-VL 32B NVFP4 (15.7 GB); Qwen3.5 9B W4A8 for AI-written prompts (7.3 GB, skipped if the disk is nearly full) |
+| Text encoders | Qwen3-VL 32B NVFP4 (15.7 GB) |
 | VAEs and others | H3 video and audio VAEs; latent upscaler; TAEH3 preview |
 | Custom nodes | ComfyUI-VideoHelperSuite 1.7.10 (`775ae69`), with its Python packages. A problem with VHS never stops the rest |
 | Not installed | The Realism Slider (upload it yourself), the base MiniMax H3 file, the Pika LoRAs and workflow |

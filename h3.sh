@@ -2,8 +2,8 @@
 # H3 Editor on a Vast.ai ComfyUI instance: sets everything up, and switches editor versions.
 #
 #   bash /workspace/h3.sh            set up the instance with your version of H3 Editor
-#   bash /workspace/h3.sh lean       the same, with only the models for PRISM + HyperFlow + AI-written
-#                                    prompts (about 66 GB), and the Video Helper Suite (VHS) nodes
+#   bash /workspace/h3.sh lean       the same, with only the models for PRISM + HyperFlow (about 59 GB),
+#                                    and the Video Helper Suite (VHS) nodes
 #   bash /workspace/h3.sh original   use the original H3 Editor instead
 #   bash /workspace/h3.sh previous   use your version as it was before the last update
 #   bash /workspace/h3.sh mine       go back to your current version
@@ -62,7 +62,7 @@ download_models() {
     optional_model loras 2100000000 "$H3/loras/pika_h3_flex_ref2va_v1_bf16.safetensors"
 }
 
-# The lean set: PRISM for single shots, HyperFlow H3 Flash for extensions, and a text model that writes the prompts.
+# The lean set: PRISM for single shots and HyperFlow H3 Flash for extensions.
 # Left out: the base MiniMax H3 file and the Pika LoRAs (about 31 GB), which neither model above uses.
 download_models_lean() {
     local HF=https://huggingface.co
@@ -81,9 +81,6 @@ download_models_lean() {
     # Latent upscaler (Full finals) and live preview
     model latent_upscale_models 690592992 "$HF/LBH-123-AI/Minimax_h3_latent_Upscaler/resolve/main/minimax_h3_latent_upscaler_3d_conv_v1/minimax_h3_latent_upscaler_3d_conv_v1_bf16.safetensors"
     model vae_approx 22709752 "$HF/OzzyGT/taeh3/resolve/main/taeh3.safetensors"
-
-    # The text model the editor's writer uses to write prompts, run inside ComfyUI. Last, and skipped if the disk is nearly full.
-    optional_model text_encoders 7343591088 "$HF/Comfy-Org/MiniMax-H3-Image/resolve/main/text_encoders/qwen3.5_9b_w4a8_gptq.safetensors"
 }
 
 WORKFLOW_URL=https://raw.githubusercontent.com/Comfy-Org/workflow_templates/main/templates/video_pika_h3_flex_ref2va.json
@@ -318,7 +315,6 @@ lean_summary() {
     item diffusion_models/hyperflow/minimax_h3_ref2va_hyperflow_flash_14b-int8_convrot.safetensors "HyperFlow H3 Flash Ref2VA (extensions)"
     item diffusion_models/PRISM_DMAD_PDMD_int8.safetensors "PRISM (single shots with complex movement)"
     item text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors "H3 text encoder"
-    item text_encoders/qwen3.5_9b_w4a8_gptq.safetensors "Writing model for AI prompts (Write shots, provider: This ComfyUI)"
     item loras/MMH3-Realism-V2.safetensors "Realism Slider LoRA"
     if [ ! -f "$MODELS/loras/MMH3-Realism-V2.safetensors" ]; then
         echo
