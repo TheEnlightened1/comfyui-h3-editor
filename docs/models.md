@@ -107,6 +107,31 @@ first, then the Q8_0 file in `models/diffusion_models/hyperflow`, then the first
 other file in name order. To render with another one, name it in the project, as
 [below](#a-projects-own-models).
 
+### When HyperFlow runs out of GPU memory
+
+HyperFlow's INT8 file stays whole on the GPU, about 15 GB of a 32 GB card, and what
+is left holds the working memory of each step. That grows with the size of the
+picture, the length of the shot and the reference pictures and videos, and
+ComfyUI's own estimate leaves the references out. A long or large render, or one
+with heavy references, can therefore run out of GPU memory in its first step
+while a smaller one on the same card finishes.
+
+H3 HyperFlow Loader's **memory_guard** input, on by default (`auto`), handles it.
+When a step runs out of GPU memory, the loader moves part of the model to system
+memory (4 GB first, then 8, then 12, then all of it), clears the GPU's cache and
+runs that step again. ComfyUI then copies the moved layers back to the GPU one at
+a time as each is needed, as it does for any model that does not fit, so the
+render is slower and finishes. The log says when it happens: `HyperFlow: out of
+GPU memory (...). Moved 4.0 GiB of the weights to RAM`. A render that fits never
+gets there and runs as it always did; the guard changes nothing about it except
+that the fused q/k/v and MLP layers build their results in less working memory,
+with the same values. If a step still runs out with every weight in system memory,
+the render stops with the same error as before. `off` turns all of it off.
+
+It needs system memory for the moved layers, up to the model's size. The next
+render starts with the model on the GPU again, and the first step that runs out
+starts from what the last one needed.
+
 ## Drafts and finals
 
 A draft renders small: 640x352 for 16:9, 352x640 for 9:16, 480x480 for 1:1. Use

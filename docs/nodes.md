@@ -17,7 +17,7 @@ below. You can use them in your own workflows too.
 | H3 Load Sound | Reads a sound from the output folder, such as a cast voice |
 | H3 LoRA | Applies an H3 LoRA, wherever it can land on the model; see [models](models.md#loras) |
 | H3 Refine Latent | Prepares an upscaled H3 latent for a few more steps, keeping held frames and the sound |
-| H3 HyperFlow Loader | Loads a HyperFlow H3 Flash checkpoint: a GGUF file in any quantization, or an INT8 safetensors file |
+| H3 HyperFlow Loader | Loads a HyperFlow H3 Flash checkpoint: a GGUF file in any quantization, or an INT8 safetensors file. Its `memory_guard` input (`auto` by default) runs a step again, slower, after moving part of the model to system memory, when the step runs out of GPU memory; `off` stops with the error as before. See [models](models.md#when-hyperflow-runs-out-of-gpu-memory) |
 | H3 HyperFlow Sigmas | The 4, 6 or 8-step schedule a HyperFlow checkpoint samples, for euler without CFG |
 | H3 Small Text Encoder | A Qwen3-VL 4B or 8B in place of H3's 32B text encoder, through a ClipProj projection; see [models](models.md#a-smaller-text-encoder) |
 | H3 Track Subject Mask | Tracks one subject across video frames with SAM 3.1 and returns both a tight raw mask and an exit-safe Euclidean-dilated mask |
