@@ -40,8 +40,8 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Item | Detail |
 |---|---|
 | ComfyUI | v0.44.0. The instance's PyTorch and NumPy builds are kept |
-| H3 Editor, this fork | `2805dc7`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning, the PRISM + HyperFlow finish |
-| H3 Editor, this fork, previous | `f907ec0`: the same without the PRISM + HyperFlow finish |
+| H3 Editor, this fork | `065243f`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning, the PRISM + HyperFlow finish, the HyperFlow memory guard |
+| H3 Editor, this fork, previous | `2805dc7`: the same without the HyperFlow memory guard |
 | H3 Editor, original | `171ded8` (0.18.1), by [igorls](https://github.com/igorls/comfyui-h3-editor), GPL-3.0 |
 | Diffusion models | MiniMax H3 Ref2VA pruned INT8; HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`) |
 | Text encoder and VAEs | Qwen3-VL 32B NVFP4; H3 video and audio VAEs |
