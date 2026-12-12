@@ -800,6 +800,10 @@ class H3HyperFlowLoader(io.ComfyNode):
                                tooltip="For a GGUF file only. disk keeps the weights that do not fit on the GPU in the "
                                        "file and streams them, for machines with little RAM. ram copies them into RAM. "
                                        "auto picks disk with --fast-disk or a fast NVMe drive."),
+                io.Combo.Input("memory_guard", options=list(hyperflow.MEMORY_GUARD), default="auto", optional=True,
+                               tooltip="auto: when a step runs out of GPU memory, move part of the model to RAM and "
+                                       "run that step again, so a long or large render finishes, slower, instead of "
+                                       "stopping. Renders that fit run as before. off: stop with the error."),
             ],
             outputs=[io.Model.Output(display_name="model")],
         )
@@ -819,8 +823,9 @@ class H3HyperFlowLoader(io.ComfyNode):
         return True
 
     @classmethod
-    def execute(cls, unet_name, weights_in="auto") -> io.NodeOutput:
-        return io.NodeOutput(hyperflow.load(hyperflow.model_path(unet_name), weights_in or "auto"))
+    def execute(cls, unet_name, weights_in="auto", memory_guard="auto") -> io.NodeOutput:
+        return io.NodeOutput(hyperflow.load(hyperflow.model_path(unet_name), weights_in or "auto",
+                                            memory_guard or "auto"))
 
 
 class H3HybridLoader(io.ComfyNode):

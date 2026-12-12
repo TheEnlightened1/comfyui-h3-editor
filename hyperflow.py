@@ -14,6 +14,8 @@ of each step beside its time t. The loader rebuilds that on ComfyUI's own MiniMa
   safetensors file stores every INT8 linear as a ComfyUI `int8_tensorwise` layer (`weight`, `weight_scale`,
   `comfy_quant`), so ComfyUI's loader and kernels run them as is; its low-rank factors stay bf16. The
   `hyperflow` metadata entry marks those files and carries the layout version in `format`.
+- A memory guard, on by default, runs a step again after moving part of the weights to RAM when the step runs out
+  of GPU memory; see `MemoryGuard`. The fused q/k/v and the low-rank MLP build their results in less memory then.
 
 Adapted from ComfyUI-HyperFlow-Flash by Video Rebirth
 (https://github.com/Video-Rebirth/ComfyUI-HyperFlow-Flash, version 1.1.0, commit c807a89), under the
@@ -21,25 +23,29 @@ GNU General Public License v3.0. See NOTICE. Changed for H3 Editor on 2026-11-08
 gguf_io.py, safetensors_io.py, model_patch.py and loader_nodes.py are joined in this module; GGUF
 tensors and layers come from this pack's ggml_ops and ggml_dequant, instead of a ComfyUI-GGUF install
 found at run time, and are imported only when a .gguf is read; the folder of .gguf models is
-registered here; the nodes are H3 HyperFlow Loader and H3 HyperFlow Sigmas in nodes.py.
+registered here; the nodes are H3 HyperFlow Loader and H3 HyperFlow Sigmas in nodes.py. Changed again on
+2026-12-12: the memory guard.
 """
 
 from __future__ import annotations
 
 import contextlib
 import functools
+import gc
 import importlib.util
 import json
 import logging
 import os
 import re
 import struct
+import traceback
 import warnings
 from collections import defaultdict
 from collections.abc import Callable
 from types import SimpleNamespace
 
 import comfy.ldm.minimax.model as packed_dit
+import comfy.model_management
 import comfy.model_patcher
 import comfy.sd
 import comfy.utils
@@ -293,6 +299,9 @@ class LowRankLinear(nn.Module):
 
 
 class SplitQKV(nn.Module):
+    # Set by `set_memory_guard`. The lean forward gives the same values with a smaller peak: see `forward`.
+    lean = False
+
     def __init__(self, q_proj: nn.Module, k_proj: nn.Module, v_proj: nn.Module) -> None:
         super().__init__()
         self.q_proj = q_proj
@@ -302,12 +311,35 @@ class SplitQKV(nn.Module):
         self.out_features = q_proj.out_features + k_proj.out_features + v_proj.out_features
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
-        return torch.cat((self.q_proj(x), self.k_proj(x), self.v_proj(x)), dim=-1)
+        if not self.lean:
+            return torch.cat((self.q_proj(x), self.k_proj(x), self.v_proj(x)), dim=-1)
+        # torch.cat holds all three projections and their copy at once, twice the output. Here each projection is
+        # copied into the output as soon as it exists, so at most the output and one third of it are held.
+        q = self.q_proj(x)
+        out = q.new_empty((*q.shape[:-1], self.out_features))
+        start = q.shape[-1]
+        out[..., :start].copy_(q)
+        del q
+        for proj in (self.k_proj, self.v_proj):
+            part = proj(x)
+            out[..., start : start + part.shape[-1]].copy_(part)
+            start += part.shape[-1]
+            del part
+        return out
 
 
 class FactorizedMLP(packed_dit.MLP):
+    lean = False  # set by `set_memory_guard`
+
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         gate, hidden = self.fc1(x).chunk(2, dim=-1)
+        if self.lean and not torch.is_grad_enabled():
+            # silu in place, on the first half of the fc1 output, so a third tensor of that size is never held beside
+            # the product, and the fc1 output is dropped before fc2 runs. Not while autograd records: it does not
+            # allow an in-place change of a chunk.
+            product = nn.functional.silu(gate, inplace=True) * hidden
+            del gate, hidden
+            return self.fc2(product)
         return self.fc2(nn.functional.silu(gate) * hidden)
 
 
@@ -437,7 +469,148 @@ def _f32(value: float) -> float:
     return torch.tensor(value, dtype=torch.float32).item()
 
 
-class HyperFlowModel(PackedModel):
+# Making room when a step runs out of GPU memory.
+#
+# The INT8 weights stay whole on the GPU (this model loads with dynamic VRAM off), and ComfyUI's memory estimate
+# leaves out the reference pictures and videos, so a long or large render can need more room for its working memory
+# than is left. Unguarded, that ends the render with an out-of-memory error. Guarded, the step that ran out runs
+# again after part of the weights moves to RAM; ComfyUI then copies those layers back to the GPU one at a time as
+# each is needed, which is slower but fits. A render that fits runs as it always did.
+
+MEMORY_GUARD = ("auto", "off")
+GIB = 1024**3
+# Weights to hold in RAM after the first, second and third failed try of a step; a fourth try moves all of them.
+OFFLOAD_LEVELS = (4 * GIB, 8 * GIB, 12 * GIB)
+MARGIN = GIB  # moved beyond what the failed allocation was short by
+BYTE_UNITS = {"B": 1, "KiB": 1024, "MiB": 1024**2, "GiB": GIB, "TiB": 1024**4}
+TRIED = re.compile(r"Tried to allocate ([\d.]+) (B|KiB|MiB|GiB|TiB)")
+FREE = re.compile(r"([\d.]+) (B|KiB|MiB|GiB|TiB) (?:is )?free")
+
+
+def is_oom(error: BaseException) -> bool:
+    check = getattr(comfy.model_management, "is_oom", None)  # newer ComfyUI also knows the async allocator's form
+    if check is not None:
+        try:
+            return bool(check(error))
+        except Exception:
+            pass
+    return isinstance(error, torch.cuda.OutOfMemoryError)
+
+
+def shortage(error: BaseException) -> int:
+    """Bytes the failed allocation was short by, read from PyTorch's message; 0 when the message does not say."""
+    text = str(error)
+    tried, free = TRIED.search(text), FREE.search(text)
+    if tried is None or free is None:
+        return 0
+    short = float(tried.group(1)) * BYTE_UNITS[tried.group(2)] - float(free.group(1)) * BYTE_UNITS[free.group(2)]
+    return max(0, int(short))
+
+
+def loaded_patchers(model: nn.Module) -> list:
+    """The patchers ComfyUI holds loaded for `model`: one per copy of its weights, whatever clones share them."""
+    found = {}
+    for loaded in comfy.model_management.current_loaded_models:
+        patcher = loaded.model
+        if patcher is not None and getattr(patcher.model, "diffusion_model", None) is model:
+            found.setdefault(id(patcher.model), patcher)
+    return list(found.values())
+
+
+def abandon_malloc_graph() -> None:
+    """A step that raised inside ComfyUI's allocation graph leaves it recording: close it, as ComfyUI does itself."""
+    try:
+        import comfy.model_prefetch as prefetch
+    except ImportError:
+        return
+    cleanup = getattr(prefetch, "cleanup_malloc_graph", None)
+    if cleanup is not None:
+        cleanup()
+
+
+class MemoryGuard:
+    """Runs a step again after moving weights to RAM, when it runs out of GPU memory. Any other error, and a step that
+    still does not fit with every weight in RAM, is raised as it would be without the guard."""
+
+    def __init__(self) -> None:
+        self.floor = 0  # weights, in bytes, the last step that needed room ended with in RAM: the next one starts there
+
+    def call(self, model: nn.Module, forward: Callable, args: tuple, kwargs: dict):
+        attempt = 0
+        while True:
+            try:
+                out = forward(*args, **kwargs)
+            except Exception as exc:
+                if not is_oom(exc):
+                    raise
+                failure = exc
+            else:
+                if attempt:
+                    self.floor = self.offloaded(model)
+                    logging.info("HyperFlow: the step ran with %.1f GiB of the weights in RAM", self.floor / GIB)
+                return out
+            # The handler is over; clearing the failed step's frames frees what it held, before the next try.
+            traceback.clear_frames(failure.__traceback__)
+            if attempt > len(OFFLOAD_LEVELS) or not self.make_room(model, attempt, failure):
+                raise failure
+            attempt += 1
+
+    @staticmethod
+    def offloaded(model: nn.Module) -> int:
+        """Bytes of `model`'s weights that ComfyUI holds in RAM now."""
+        return sum(max(0, patcher.model_size() - patcher.loaded_size()) for patcher in loaded_patchers(model))
+
+    def make_room(self, model: nn.Module, attempt: int, failure: BaseException) -> bool:
+        """Move weights to RAM and free the GPU's cache; False if there is nothing left to move or ComfyUI refuses."""
+        try:
+            patchers = loaded_patchers(model)
+            resident = sum(patcher.loaded_size() for patcher in patchers)
+            if resident <= 0:
+                logging.warning("HyperFlow: out of GPU memory, and no weights are left on the GPU to move to RAM")
+                return False
+            offloaded = self.offloaded(model)
+            if attempt < len(OFFLOAD_LEVELS):
+                want = max(OFFLOAD_LEVELS[attempt], self.floor) - offloaded
+            else:
+                want = resident
+            want = min(resident, max(want, shortage(failure) + MARGIN))
+            abandon_malloc_graph()
+            moved = 0
+            for patcher in patchers:
+                if moved >= want:
+                    break
+                moved += int(patcher.partially_unload(patcher.offload_device, want - moved))
+            gc.collect()
+            comfy.model_management.soft_empty_cache()
+            if moved <= 0:
+                logging.warning("HyperFlow: out of GPU memory, and ComfyUI could not move any weights to RAM")
+                return False
+            logging.warning(
+                "HyperFlow: out of GPU memory (%s). Moved %.1f GiB of the weights to RAM, %.1f GiB are there now; "
+                "running the step again, slower.",
+                str(failure).split(". GPU")[0][:160],
+                moved / GIB,
+                (offloaded + moved) / GIB,
+            )
+            return True
+        except Exception:
+            logging.warning("HyperFlow: could not make room in GPU memory", exc_info=True)
+            return False
+
+
+class GuardedModel(PackedModel):
+    """The packed model with a memory guard around each step. With no guard set it is the stock forward."""
+
+    memory_guard: MemoryGuard | None = None
+
+    @functools.wraps(PackedModel.forward)  # keeps the stock signature for anything that reads it
+    def forward(self, *args, **kwargs):
+        if self.memory_guard is None:
+            return super().forward(*args, **kwargs)
+        return self.memory_guard.call(self, super().forward, args, kwargs)
+
+
+class HyperFlowModel(GuardedModel):
     """Two-time forward: sets this step's (t, r) pairs on the time embedder, then runs the stock packed forward."""
 
     def _forward(self, x, timestep, context, transformer_options=None, **kwargs):
@@ -473,6 +646,21 @@ def install_two_time(model: PackedModel, endpoint_sd: dict[str, torch.Tensor], g
     current.__class__ = TwoTimeEmbedder
     current.__dict__["endpoint_state"] = EndpointState(embedder, gate)
     model.__class__ = HyperFlowModel
+
+
+def set_memory_guard(model: PackedModel, mode: str) -> None:
+    """Switch the memory guard and the lean forwards on ("auto") or off. Off is the model as it always ran."""
+    if mode not in MEMORY_GUARD:
+        raise ValueError(f"memory_guard is one of {MEMORY_GUARD}, got {mode!r}")
+    on = mode == "auto"
+    if on and not isinstance(model, GuardedModel):
+        model.__class__ = GuardedModel  # a checkpoint without the second time input keeps the stock model otherwise
+    if isinstance(model, GuardedModel):
+        model.memory_guard = MemoryGuard() if on else None
+    for module in model.modules():
+        if isinstance(module, (SplitQKV, FactorizedMLP)):
+            module.lean = on
+    logging.info("HyperFlow: memory guard %s", mode)
 
 
 # Loading, and the 4, 6 or 8-step schedule a checkpoint samples.
@@ -631,7 +819,7 @@ def weights_on_disk(path: str, weights_in: str) -> bool:
     return model_fast_disk is not None and model_fast_disk([path])
 
 
-def load_gguf(path: str, weights_in: str = "auto"):
+def load_gguf(path: str, weights_in: str = "auto", memory_guard: str = "auto"):
     """A HyperFlow GGUF as a ComfyUI model, with its factorized blocks and its second time input in place."""
     state_dict = read(path)
     gate, sigmas, endpoint_sd = pop_extras(state_dict)
@@ -644,6 +832,7 @@ def load_gguf(path: str, weights_in: str = "auto"):
     factorized = plan.install(model, ops)
     if gate is not None:
         install_two_time(model, endpoint_sd, float(to_float(gate).flatten()[0]), ops)
+    set_memory_guard(model, memory_guard)
     model.hyperflow_sigmas = step_sigmas() if sigmas is None else to_float(sigmas).flatten()
     logging.info(
         "HyperFlow: %d factorized blocks, two-time=%s, %d-step schedule",
@@ -660,7 +849,7 @@ def load_gguf(path: str, weights_in: str = "auto"):
     return patcher
 
 
-def load_safetensors(path: str):
+def load_safetensors(path: str, memory_guard: str = "auto"):
     """A HyperFlow INT8 safetensors file as a ComfyUI model: ComfyUI loads its dense layers and runs the INT8 ones
     on its own kernels; the factorized blocks and the second time input are put in place here."""
     info = checked_info(path)
@@ -677,6 +866,7 @@ def load_safetensors(path: str):
     ops = SimpleNamespace(Linear=type(model.condition_proj))
     factorized = plan.install(model, ops)
     install_two_time(model, endpoint_sd, float(gate.float().flatten()[0]), ops)
+    set_memory_guard(model, memory_guard)
     restored = keep_float32(model, full_precision)
     restored += keep_float32(model.endpoint_time_embedder, endpoint_sd)
     chunked = limit_int8_rows(model)
@@ -698,11 +888,14 @@ def load_safetensors(path: str):
     return patcher
 
 
-def load(path: str, weights_in: str = "auto"):
-    """A HyperFlow checkpoint as a ComfyUI model. `weights_in` applies to a .gguf only."""
+def load(path: str, weights_in: str = "auto", memory_guard: str = "auto"):
+    """A HyperFlow checkpoint as a ComfyUI model. `weights_in` applies to a .gguf only. `memory_guard` "auto" makes
+    room, at the cost of speed, when a step runs out of GPU memory; "off" is the model as it ran before."""
+    if memory_guard not in MEMORY_GUARD:
+        raise ValueError(f"memory_guard is one of {MEMORY_GUARD}, got {memory_guard!r}")
     if path.endswith(".gguf"):
-        return load_gguf(path, weights_in)
-    return load_safetensors(path)
+        return load_gguf(path, weights_in, memory_guard)
+    return load_safetensors(path, memory_guard)
 
 
 def sigmas(model, steps: int = DEFAULT_STEPS) -> torch.Tensor:
