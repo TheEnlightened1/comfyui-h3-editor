@@ -174,6 +174,14 @@ def _swiglu(x):
     return F.silu(gate) * hidden
 
 
+def _swiglu_in_place(x):
+    """swiglu(x) written over the first half of `x`, with the same values as _swiglu and no new tensor: for an `x`
+    nothing reads again. Made whole for every token, the two new tensors of _swiglu were 3.90 GiB each on the
+    refine of a 9 second take with eight references, and the render ran out of GPU memory there."""
+    gate, hidden = x.chunk(2, dim=-1)
+    return F.silu(gate, inplace=True).mul_(hidden)
+
+
 class StackedLoRA(comfy.weight_adapter.LoRAAdapter):
     """One or more plain LoRAs on one Linear or factorized layer, added to its output at run time.
 
@@ -247,7 +255,8 @@ class MlpFc2Hook:
             return comfy.ops.linear_input_act(self.mlp.fc2, self.mlp.fc1(x), "swiglu")
         h = self.mlp.fc1(x)
         out = comfy.ops.linear_input_act(self.mlp.fc2, h, "swiglu")
-        return self.adapter.add_to(out, _swiglu(h), sigma)
+        # h is not read again once the layer's own output is made, unless autograd keeps it for a backward pass.
+        return self.adapter.add_to(out, _swiglu(h) if h.requires_grad else _swiglu_in_place(h), sigma)
 
     def inject(self):
         if self.original_forward is not None:

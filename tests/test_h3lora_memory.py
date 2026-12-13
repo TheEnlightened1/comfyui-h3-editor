@@ -143,5 +143,71 @@ class UpdateMemoryTest(unittest.TestCase):
         self.assertEqual(spy.calls, 2)
 
 
+class _Mlp(torch.nn.Module if torch is not None else object):
+    """The shape of ComfyUI's MLP: fc1 to twice the inner width, SwiGLU, fc2 back."""
+
+    def __init__(self, width=WIDTH, inner=10, dtype=None):
+        super().__init__()
+        self.fc1 = torch.nn.Linear(width, 2 * inner, bias=False, dtype=dtype)
+        self.fc2 = torch.nn.Linear(inner, width, bias=False, dtype=dtype)
+
+
+@unittest.skipIf(torch is None, "needs torch and ComfyUI")
+class Fc2HookMemoryTest(unittest.TestCase):
+    """The fc2 LoRA reads swiglu(fc1(x)). Made as two new tensors for every token, that ran out of GPU memory on base
+    Ref2VA, whose MLPs are not row-chunked; it is now written over fc1's result, which nothing reads afterwards."""
+
+    def hook(self, dtype=None, seed=3):
+        dtype = dtype or torch.float32
+        torch.manual_seed(seed)
+        mlp = _Mlp(dtype=dtype)
+        up, down = torch.randn(WIDTH, RANK, dtype=dtype), torch.randn(RANK, 10, dtype=dtype)
+        adapter = h3lora.StackedLoRA("diffusion_model.blocks.0.mlp.fc2.weight", [(up, down, 0.75)])
+        return mlp, (up, down), h3lora.MlpFc2Hook(mlp, adapter)
+
+    def before(self, mlp, lora, x):
+        """What the hook returned before: the same products, with swiglu made as new tensors."""
+        up, down = lora
+        h = mlp.fc1(x)
+        out = mlp.fc2(h3lora._swiglu(h))
+        return out + 0.75 * (h3lora._swiglu(h) @ down.T @ up.T)
+
+    def test_the_output_is_the_same_as_before(self):
+        for dtype in (torch.float32, torch.bfloat16):
+            mlp, lora, hook = self.hook(dtype)
+            x = torch.randn(ROWS, WIDTH, dtype=dtype)
+            with torch.no_grad():
+                got = hook._inner(x)
+                with mock.patch.object(h3lora, "_swiglu_in_place", h3lora._swiglu):  # the hook as it was
+                    want = hook._inner(x)
+            self.assertTrue(torch.equal(got, want), dtype)
+        self.assertTrue(torch.allclose(hook._inner(x).float(), self.before(mlp, lora, x).float(), atol=5e-2))
+
+    def test_swiglu_is_written_over_fc1s_result_and_not_made_anew(self):
+        mlp, _, hook = self.hook()
+        x = torch.randn(ROWS, WIDTH)
+        with torch.no_grad():
+            h = mlp.fc1(x)
+            want = h3lora._swiglu(h)
+            given = h.clone()
+            with mock.patch.object(mlp.fc1, "forward", lambda _x: given):
+                hook._inner(x)
+        self.assertTrue(torch.equal(given.chunk(2, dim=-1)[0], want))
+
+    def test_in_place_has_the_same_values_to_the_last_digit(self):
+        torch.manual_seed(5)
+        for dtype in (torch.float32, torch.bfloat16):
+            h = torch.randn(ROWS, 20, dtype=dtype)
+            self.assertTrue(torch.equal(h3lora._swiglu_in_place(h.clone()), h3lora._swiglu(h)), dtype)
+
+    def test_a_result_kept_for_a_backward_pass_is_left_alone(self):
+        mlp, lora, hook = self.hook()
+        x = torch.randn(ROWS, WIDTH)
+        out = hook._inner(x)  # autograd on: fc1's result is needed for the gradient
+        self.assertTrue(torch.allclose(out, self.before(mlp, lora, x), atol=1e-5))
+        out.sum().backward()
+        self.assertIsNotNone(mlp.fc1.weight.grad)
+
+
 if __name__ == "__main__":
     unittest.main()
