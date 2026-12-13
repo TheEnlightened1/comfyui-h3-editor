@@ -82,6 +82,32 @@ H3 comes in two kinds. A family with an fl2va model renders prompt-only clips
 on it and everything else on its ref2va model. A family with only ref2va renders
 every clip on it.
 
+### PRISM with Ref2VA blocks, then a HyperFlow finish
+
+The **Hybrid block swap** in **Project → Model** builds the first-pass model at
+load from two files: the base (say PRISM) with some of its last blocks taken
+from the overlay (say the base Ref2VA file,
+`minimax_h3_ref2va_pruned_int8_convrot.safetensors`, 21 GB). With the model
+choice **PRISM + HyperFlow finish** and the swap's conditioning on ref2va, a
+final's first pass runs on the swapped model and its refine pass on HyperFlow.
+
+- **Overlay depth** sets how many of the last blocks come from the overlay:
+  5 is blocks 45-49. More blocks hold identity more; fewer keep more of the
+  base model's look. The tensor scope is separate: PRISM's AdaLN biases are
+  stored in another precision than base Ref2VA's, so the AdaLN scope finds
+  nothing to swap between those two files, and **All block tensors** is the one
+  that does (the swap's status line counts what matched).
+- **A draft, then Finish draft** is the recipe in two halves: the draft is the
+  swapped model's first pass at the draft size (choose **Draft size** in the
+  project; a size of your own goes up to 2048 pixels a side), and Finish draft
+  loads only HyperFlow.
+- The swapped model is built in system memory each time it loads, and both it
+  and HyperFlow are needed for a final, so a 32 GB card swaps them between the
+  passes. HyperFlow's memory guard (below) covers the refine pass, not the
+  first.
+- A swap set to fl2va, or on any other model choice, keeps its refine on the
+  swapped model.
+
 ### HyperFlow's other files
 
 The default files are INT8 safetensors, which ComfyUI runs on its own INT8
