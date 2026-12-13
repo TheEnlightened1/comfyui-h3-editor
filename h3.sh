@@ -33,6 +33,13 @@ ORIGINAL_URL=${H3_ORIGINAL_URL:-https://github.com/igorls/comfyui-h3-editor.git}
 VHS_REV=775ae691ecbab6a6d09a2c186f95d130cf8a10d3
 VHS_URL=${H3_VHS_URL:-https://github.com/Kosinkadink/ComfyUI-VideoHelperSuite.git}
 
+# ComfyUI-Frame-Interpolation (MIT), for the editor's 48 fps export copy with RIFE 4.26. Installed by "lean" and by
+# "rife". Only its RIFE node is used, which needs nothing beyond ComfyUI's own packages, so its requirements
+# (OpenCV, CuPy) are not installed.
+RIFE_REV=1dc610da0a3785753c8746eea1ffda77db1b2665
+RIFE_URL=${H3_RIFE_URL:-https://github.com/Fannovel16/ComfyUI-Frame-Interpolation.git}
+RIFE_CKPT_URL=https://github.com/Fannovel16/ComfyUI-Frame-Interpolation/releases/download/models/rife426.pth
+
 # --------------------------------------------------------------------------
 # Models. One line each: folder under models/, size in bytes, address.
 # --------------------------------------------------------------------------
@@ -308,6 +315,58 @@ install_vhs() {
     pip_install "$dir" || echo "VHS's Python packages could not be installed. Nothing else is affected; VHS may not load until they are."
 }
 
+# The frame interpolation node and RIFE 4.26's weights. A problem here never stops the rest of the setup.
+# As released, rife426.pth is a training checkpoint: the node's strict load refuses its teacher and time network,
+# which inference does not use, so they are taken out (as Practical-RIFE's own non-strict load ignores them).
+install_rife() {
+    local dir="$COMFY/custom_nodes/ComfyUI-Frame-Interpolation"
+    local ckpt="$dir/ckpts/rife/rife426.pth"
+    say "FRAME INTERPOLATION (RIFE 4.26) $(echo "$RIFE_REV" | cut -c1-7)"
+    if [ ! -d "$dir/.git" ]; then
+        mkdir -p "$COMFY/custom_nodes"
+        git clone "$RIFE_URL" "$dir" || { echo "Frame interpolation could not be downloaded. Nothing else is affected."; return 0; }
+    fi
+    if [ -n "$(git -C "$dir" status --porcelain --untracked-files=no)" ]; then
+        echo "Frame interpolation has local changes, so it was left as it is."
+    else
+        if ! git -C "$dir" cat-file -e "$RIFE_REV^{commit}" 2>/dev/null; then
+            git -C "$dir" fetch "$RIFE_URL" "$RIFE_REV" || { echo "Frame interpolation $RIFE_REV could not be fetched. Nothing else is affected."; return 0; }
+        fi
+        git -C "$dir" checkout --detach "$RIFE_REV" || { echo "Frame interpolation could not be set to $RIFE_REV. Nothing else is affected."; return 0; }
+    fi
+    if [ ! -f "$ckpt" ]; then
+        mkdir -p "$(dirname "$ckpt")"
+        if wget --tries=3 --timeout=30 "$RIFE_CKPT_URL" -O "$ckpt.part"; then
+            mv "$ckpt.part" "$ckpt"
+        else
+            rm -f "$ckpt.part"
+            echo "RIFE 4.26's weights could not be downloaded. The editor fetches them on first use."
+            return 0
+        fi
+    fi
+    "$PY" - "$ckpt" <<'EOF' || echo "rife426.pth could not be prepared. The editor prepares it on first use."
+import os, sys
+import torch
+path = sys.argv[1]
+state = torch.load(path, map_location="cpu", weights_only=False)
+kept = {k: v for k, v in state.items() if not str(k).startswith(("teacher.", "caltime."))}
+if len(kept) != len(state):
+    torch.save(kept, path + ".part")
+    os.replace(path + ".part", path)
+print("rife426.pth ready: %d tensors" % len(kept))
+EOF
+}
+
+# "rife": the frame interpolation node on an instance that is already set up, then ComfyUI restarted to load it.
+add_rife() {
+    preflight
+    install_rife
+    stop_comfy
+    start_comfy
+    echo
+    echo "Done. Reopen the editor and press Ctrl+F5: Export offers a 48 fps copy."
+}
+
 # What the lean set has and what is still to do, in plain words.
 lean_summary() {
     item() { if [ -f "$MODELS/$1" ]; then echo "  [x] $2"; else echo "  [ ] $2   <-- MISSING"; fi; }
@@ -327,6 +386,11 @@ lean_summary() {
         echo "  [x] Video Helper Suite nodes"
     else
         echo "  [ ] Video Helper Suite nodes   <-- NOT INSTALLED"
+    fi
+    if [ -f "$COMFY/custom_nodes/ComfyUI-Frame-Interpolation/ckpts/rife/rife426.pth" ]; then
+        echo "  [x] Frame interpolation, RIFE 4.26 (48 fps export copy)"
+    else
+        echo "  [ ] Frame interpolation, RIFE 4.26   <-- NOT INSTALLED (bash $SELF rife)"
     fi
 }
 
@@ -392,6 +456,7 @@ setup() {
         mkdir -p "$MODELS/loras" # where the Realism Slider is uploaded
         download_models_lean
         install_vhs
+        install_rife
     else
         download_models
         download_workflow
@@ -478,8 +543,12 @@ main() {
             if [ -f "$DONE" ]; then switch_editor; else setup; fi
             ;;
         status) show_status ;;
+        rife)
+            keep_copy
+            add_rife
+            ;;
         *)
-            echo "Use: bash h3.sh [lean | original | previous | mine | status]"
+            echo "Use: bash h3.sh [lean | original | previous | mine | status | rife]"
             exit 2
             ;;
     esac

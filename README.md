@@ -30,6 +30,7 @@ curl -fsSL https://raw.githubusercontent.com/TheEnlightened1/comfyui-h3-editor/v
 | `bash /workspace/h3.sh original` | The original H3 Editor 0.18.1 |
 | `bash /workspace/h3.sh mine` | Back to this fork's current version |
 | `bash /workspace/h3.sh status` | Shows which one is installed |
+| `bash /workspace/h3.sh rife` | Adds frame interpolation (RIFE 4.26) for the editor's 48 fps export copy, on an instance already set up, then restarts ComfyUI. `lean` does this itself |
 
 On an instance already set up, switching only swaps the editor and restarts ComfyUI. Afterwards, reopen the editor and press Ctrl+F5. On a new instance, either command runs the whole setup with that editor.
 
@@ -56,6 +57,7 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Text encoders | Qwen3-VL 32B NVFP4 (15.7 GB) |
 | VAEs and others | H3 video and audio VAEs; latent upscaler; TAEH3 preview |
 | Custom nodes | ComfyUI-VideoHelperSuite 1.7.10 (`775ae69`), with its Python packages. A problem with VHS never stops the rest |
+| Frame interpolation | ComfyUI-Frame-Interpolation (`1dc610d`, MIT), without its Python packages (its RIFE node needs only ComfyUI's), and `rife426.pth` (24.6 MB) with its training-only weights taken out, so the node can load it. A problem here never stops the rest |
 | Not installed | The Realism Slider (upload it yourself), the base MiniMax H3 file, the Pika LoRAs and workflow |
 
 ## Changing it
