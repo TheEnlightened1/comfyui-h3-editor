@@ -197,12 +197,30 @@ class StackedLoRA(comfy.weight_adapter.LoRAAdapter):
             if scale == 0 or not sigma_active(sigma, window):
                 continue
             up, down = self.weights[2 * index], self.weights[2 * index + 1]
-            dx = F.linear(
-                F.linear(x, down.to(device=x.device, dtype=x.dtype)),
-                up.to(device=x.device, dtype=x.dtype),
-            )
-            out.add_(dx, alpha=scale)
+            down = down.to(device=x.device, dtype=x.dtype)
+            up = up.to(device=x.device, dtype=x.dtype)
+            flat_x, flat_out = self.row_views(x, out, up.shape[0])
+            if flat_out is None:
+                out.add_(F.linear(F.linear(x, down), up), alpha=scale)
+                continue
+            # The update for every token at once is a second tensor as large as the layer's own output, held beside
+            # it: 8.06 GiB on the first MLP layer of a 9 second take with nine references. In row chunks it is not.
+            rows = max(1, ROW_ELEMENTS // max(1, up.shape[0]))
+            for start in range(0, flat_x.shape[0], rows):
+                part = flat_x[start : start + rows]
+                flat_out[start : start + part.shape[0]].add_(F.linear(F.linear(part, down), up), alpha=scale)
         return out
+
+    @staticmethod
+    def row_views(x, out, width):
+        """(x, out) as rows, when the update is large enough to split and `out` can be written in pieces; else (x, None)."""
+        if x.numel() // max(1, x.shape[-1]) <= max(1, ROW_ELEMENTS // max(1, width)):
+            return x, None
+        flat_x = x.reshape(-1, x.shape[-1])
+        try:
+            return flat_x, out.view(-1, out.shape[-1])
+        except RuntimeError:  # not contiguous: a flat view of it does not exist
+            return flat_x, None
 
     def bypass_forward(self, org_forward, x, *args, **kwargs):
         out = org_forward(x, *args, **kwargs)
