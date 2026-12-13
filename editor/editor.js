@@ -15969,12 +15969,12 @@ async function openExporter() {
   const go = $("exporterGo");
   clearTimeout(saveTimer);
   await flush();
-  let plan, markedPlan;
+  let plan, markedPlan, fps48;
   const range = boundedRange(state.range, sceneEnd());
   const span = range && { from: range.a, to: range.b };
   try {
     const endpoint = "/project/" + state.folder + "/export";
-    [plan, markedPlan] = await Promise.all([postJson(endpoint, { plan: true }).then((r) => r.plan),
+    [plan, markedPlan] = await Promise.all([postJson(endpoint, { plan: true }).then((r) => { fps48 = r.fps48; return r.plan; }),
       span && postJson(endpoint, { plan: true, range: span }).then((r) => r.plan)]);
   } catch (error) {
     toast(error.message, true);
@@ -16017,9 +16017,63 @@ async function openExporter() {
   result.textContent = "It is saved in ComfyUI's output folder, under " + "h3take_projects/" + state.folder + "/exports.";
   result.classList.remove("bad");
   $("exporterLink").hidden = true;
+  // The 48 fps copy: offered when the RIFE node is installed, and remembered in this browser.
+  const box48 = $("exporterFps48");
+  box48.disabled = !fps48?.available;
+  try { box48.checked = !box48.disabled && localStorage.getItem("h3take.export.fps48") === "yes"; } catch (_) { box48.checked = false; }
+  $("exporterFps48Note").textContent = fps48?.available
+    ? "Made after the 24 fps file, from it, which is kept. Each shot is interpolated on its own, so no frame is drawn across a cut. It waits behind renders in ComfyUI's queue."
+    : (fps48?.why || "Not available on this ComfyUI.");
+  $("exporterFps48Result").hidden = true;
+  $("exporterLink48").hidden = true;
   go.disabled = false;
   go.textContent = "Export";
   dialog.showModal();
+}
+
+// What a 48 fps job says, in a line.
+function interpolationText(job) {
+  if (!job) return "";
+  const pieces = job.total ? " (" + job.done + " of " + job.total + " pieces)" : "";
+  return {
+    starting: "48 fps copy: starting.",
+    preparing: "48 fps copy: getting RIFE 4.26 ready.",
+    interpolating: "48 fps copy: interpolating" + pieces + ".",
+    joining: "48 fps copy: joining the pieces under the sound.",
+    done: "48 fps copy saved: " + job.filename + (job.bytes ? ", " + megabytes(job.bytes) : "") + ".",
+    failed: "48 fps copy failed: " + (job.error || "no reason given") + " The 24 fps export is kept.",
+  }[job.status] || "48 fps copy: " + job.status + ".";
+}
+
+// Follow a 48 fps job until it ends, then offer its file. It goes on in ComfyUI if the dialog is closed.
+async function followInterpolation(folder, first, download) {
+  const line = $("exporterFps48Result");
+  const link = $("exporterLink48");
+  line.hidden = false;
+  line.classList.remove("bad");
+  let job = first;
+  for (;;) {
+    line.textContent = interpolationText(job);
+    if (job.status === "done") {
+      link.href = viewUrl(job.filename, job.subfolder);
+      link.setAttribute("download", job.filename);
+      link.hidden = false;
+      if (download) link.click();
+      return job;
+    }
+    if (job.status === "failed") {
+      line.classList.add("bad");
+      return job;
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    try {
+      job = await api("/project/" + folder + "/interpolation/" + job.id);
+    } catch (error) {
+      line.classList.add("bad");
+      line.textContent = "48 fps copy: " + error.message;
+      return null;
+    }
+  }
 }
 
 async function runExport() {
@@ -16027,16 +16081,22 @@ async function runExport() {
   const result = $("exporterResult");
   const link = $("exporterLink");
   const download = $("exporterDownload").checked;
+  const fps48 = $("exporterFps48").checked && !$("exporterFps48").disabled;
   try { localStorage.setItem("h3take.export.download", download ? "yes" : "no"); } catch (_) {}
+  if (!$("exporterFps48").disabled) try { localStorage.setItem("h3take.export.fps48", fps48 ? "yes" : "no"); } catch (_) {}
+  const folder = state.folder;
   go.disabled = true;
   go.textContent = "Exporting";
   link.hidden = true;
+  $("exporterLink48").hidden = true;
+  $("exporterFps48Result").hidden = true;
   result.classList.remove("bad");
   result.textContent = "Joining the clips. A long cut can take a minute or two.";
   try {
-    const made = await postJson("/project/" + state.folder + "/export", {
+    const made = await postJson("/project/" + folder + "/export", {
       scale: Number($("exporterScale").value), quality: $("exporterQuality").value, name: $("exporterName").value.trim(),
       ...($("exporterSpan").value === "range" ? { range: JSON.parse($("exporterSpan").dataset.range) } : {}),
+      ...(fps48 ? { fps48: true } : {}),
     });
     link.href = viewUrl(made.filename, made.subfolder);
     link.setAttribute("download", made.filename);
@@ -16044,6 +16104,10 @@ async function runExport() {
     link.textContent = download ? "Download again" : "Download";
     result.textContent = "Saved " + made.filename + ", " + megabytes(made.bytes) + ", in " + made.subfolder + " of ComfyUI's output folder.";
     if (download) link.click();
+    if (made.interpolation) {
+      go.textContent = "Making 48 fps";
+      await followInterpolation(folder, made.interpolation, download);
+    }
   } catch (error) {
     result.classList.add("bad");
     result.textContent = error.message;

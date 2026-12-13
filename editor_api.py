@@ -4041,7 +4041,8 @@ async def export(request):
     except ValueError as error:
         raise web.HTTPBadRequest(text=str(error))
     if body.get("plan"):
-        return web.json_response({"plan": plan, "name": name})
+        return web.json_response({"plan": plan, "name": name, "fps48": rife_status()})
+    fps48 = body.get("fps48") is True
     paths = {}
     for clip in data.get("clips", []):
         take = store.active_take(clip)
@@ -4088,11 +4089,137 @@ async def export(request):
     finally:
         if os.path.exists(temporary):
             os.remove(temporary)
-    return web.json_response({
+    answer = {
         "filename": os.path.basename(target),
         "subfolder": "%s/%s/exports" % (store.ROOT, name),
         "bytes": os.path.getsize(target), "plan": plan,
-    })
+    }
+    if fps48:
+        # The 24 fps file is ready now. The 48 fps copy is made from it in the background; poll its status.
+        answer["interpolation"] = start_interpolation(name, data, paths, target, body.get("range"), quality)
+    return web.json_response(answer)
+
+
+# A 48 fps copy of an export, made by RIFE 4.26 in ComfyUI from the finished file (see interpolate.py). The jobs
+# live in this process: a restart of ComfyUI forgets them, and the 24 fps export is always kept.
+INTERPOLATIONS = {}
+RIFE_HELP = ("Install ComfyUI-Frame-Interpolation (bash /workspace/h3.sh mine does it on a Vast instance), "
+             "then restart ComfyUI.")
+
+
+def rife_checkpoint_path():
+    """Where ComfyUI-Frame-Interpolation keeps rife426.pth, or None when the pack is not loaded."""
+    from . import interpolate as frames48
+
+    found = sys.modules.get("vfi_utils")
+    if found is None or not hasattr(found, "get_ckpt_container_path"):
+        return None
+    return os.path.join(found.get_ckpt_container_path("rife"), frames48.RIFE_CKPT)
+
+
+def rife_status():
+    """Whether a 48 fps copy can be made here, and why not."""
+    import nodes as comfy_nodes
+    from . import interpolate as frames48
+
+    if frames48.RIFE_NODE not in comfy_nodes.NODE_CLASS_MAPPINGS or not rife_checkpoint_path():
+        return {"available": False, "why": "The RIFE VFI node is not installed. " + RIFE_HELP}
+    return {"available": True, "why": ""}
+
+
+def prepare_rife_checkpoint():
+    """rife426.pth as the node can load it: fetched by the node's own downloader when missing, then stripped of
+    its training-only weights. Runs in a thread."""
+    from . import interpolate as frames48
+
+    path = rife_checkpoint_path()
+    if path is None:
+        raise Refused("The RIFE VFI node is not installed. " + RIFE_HELP)
+    if not os.path.isfile(path):
+        sys.modules["vfi_utils"].load_file_from_github_release("rife", frames48.RIFE_CKPT)
+    if frames48.checkpoint_state(path) == "training":
+        frames48.strip_checkpoint(path)
+    return path
+
+
+def start_interpolation(name, data, paths, export_path, span, quality):
+    """Plan the 48 fps copy of export_path and start making it. Returns the job's first status."""
+    from . import interpolate as frames48
+
+    status = rife_status()
+    job = {"id": uuid.uuid4().hex[:12], "status": "failed" if not status["available"] else "starting",
+           "done": 0, "total": 0, "error": status["why"] or None}
+    INTERPOLATIONS[job["id"]] = job
+    if not status["available"]:
+        return dict(job)
+    try:
+        cut_frames, total = frames48.cuts(data, paths, span)
+        plan = frames48.pieces(frames48.runs(cut_frames, total))
+    except ValueError as error:
+        job.update(status="failed", error=plain(error))
+        return dict(job)
+    job.update(total=len(plan), frames=2 * total, cuts=len(cut_frames))
+    asyncio.get_running_loop().create_task(interpolate_export(job, name, export_path, plan, quality))
+    return dict(job)
+
+
+async def interpolate_export(job, name, export_path, plan, quality):
+    """Make the 48 fps copy: each piece cut losslessly from the export, doubled by RIFE in ComfyUI, then all joined
+    under the export's sound. The pieces' files are removed at the end, whatever happens."""
+    from . import interpolate as frames48
+
+    work = os.path.join(os.path.dirname(export_path), ".interp_" + job["id"])
+    relative = "%s/%s/exports/.interp_%s" % (store.ROOT, name, job["id"])
+    os.makedirs(work, exist_ok=True)
+    try:
+        job["status"] = "preparing"
+        await asyncio.to_thread(prepare_rife_checkpoint)
+        # RIFE's node is not under ComfyUI's model management: let ComfyUI put the video models away first.
+        try:
+            await comfy("POST", "/free", {"unload_models": True, "free_memory": True})
+        except Exception:  # noqa: BLE001 - only a courtesy; RIFE needs about 2 GB at 1920 x 1088
+            pass
+        files = []
+        for n, piece in enumerate(plan):
+            job["status"] = "interpolating"
+            if not piece["rife"]:
+                files.append(None)
+                job["done"] = n + 1
+                continue
+            source = "piece_%03d.mp4" % n
+            await run(frames48.extract_command(export_path, piece["first"], piece["last"], os.path.join(work, source)))
+            prompt = await queue_prompt(frames48.rife_graph("%s/%s" % (relative, source), "%s/rife_%03d" % (relative, n)))
+            job["prompt"] = prompt
+            record = await _wait_prompt_history(prompt)
+            os.remove(os.path.join(work, source))
+            made = sorted(f for f in os.listdir(work) if f.startswith("rife_%03d_" % n) and f.endswith(".mp4"))
+            if not made:
+                raise Refused(failure(record))
+            files.append(os.path.join(work, made[-1]))
+            job["done"] = n + 1
+        job["status"] = "joining"
+        target = frames48.interpolated_name(export_path)
+        partial = os.path.join(work, "joined.mp4")
+        await run(frames48.assemble_command(export_path, plan, files, partial, quality))
+        info = await video_info(partial)
+        if info.get("frames") != job["frames"]:
+            raise Refused("the 48 fps copy came out at %s frames, not %s" % (info.get("frames"), job["frames"]))
+        os.replace(partial, target)
+        job.update(status="done", filename=os.path.basename(target), subfolder="%s/%s/exports" % (store.ROOT, name),
+                   bytes=os.path.getsize(target))
+    except Exception as error:  # noqa: BLE001 - whatever stops it, the job says so and the export stays
+        logging.exception("48 fps copy of %s failed", export_path)
+        job.update(status="failed", error=plain(getattr(error, "text", None) or error))
+    finally:
+        job.pop("prompt", None)
+        shutil.rmtree(work, ignore_errors=True)
+
+
+async def interpolation_status(request):
+    job = INTERPOLATIONS.get(request.match_info["job"])
+    if job is None:
+        return refused("no such 48 fps job; a restart of ComfyUI forgets them", 404)
+    return web.json_response(job)
 
 
 def _extract_rgb_frames(video_path, indices):
@@ -4730,6 +4857,7 @@ ROUTES = (
     ("GET", "/h3take/api/project/{name}/wait", "wait"),
     ("POST", "/h3take/api/project/{name}/graph", "graph"),
     ("POST", "/h3take/api/project/{name}/export", "export"),
+    ("GET", "/h3take/api/project/{name}/interpolation/{job}", "interpolation_status"),
     ("POST", "/h3take/api/project/{name}/asset", "upload"),
     ("POST", "/h3take/api/project/{name}/rate", "rate"),
     ("GET", "/h3take/api/settings", "settings"),

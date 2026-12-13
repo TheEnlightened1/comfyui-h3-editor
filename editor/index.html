@@ -770,9 +770,12 @@
       </select></label>
     </div>
     <label class="check"><input id="exporterDownload" type="checkbox" checked><span>Download it to this computer when it is done</span></label>
+    <label class="check" id="exporterFps48Row"><input id="exporterFps48" type="checkbox"><span>Also make a 48 fps copy, with RIFE 4.26 frame interpolation</span></label>
+    <p id="exporterFps48Note" class="hint"></p>
     <p id="exporterResult" class="hint" aria-live="polite"></p>
+    <p id="exporterFps48Result" class="hint" aria-live="polite" hidden></p>
   </div>
-  <div class="exporter-foot"><a id="exporterLink" class="quiet button" hidden download>Download again</a><span class="spacer"></span><button id="exporterGo" class="primary">Export</button></div>
+  <div class="exporter-foot"><a id="exporterLink" class="quiet button" hidden download>Download again</a><a id="exporterLink48" class="quiet button" hidden download>Download 48 fps</a><span class="spacer"></span><button id="exporterGo" class="primary">Export</button></div>
 </dialog>
 <dialog id="rater" class="keys exporter rater" aria-labelledby="raterTitle">
   <div class="keys-head"><h2 id="raterTitle">Rate a range</h2><button id="raterClose" class="quiet">Close</button></div>
