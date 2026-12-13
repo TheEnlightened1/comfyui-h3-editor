@@ -19,10 +19,10 @@ set -Eeuo pipefail
 # --------------------------------------------------------------------------
 COMFY_TAG=v0.44.0
 
-# Your version: reference videos, Pika H3 Flex, render times, camera controls, reference size, the @Name warning, the PRISM + HyperFlow finish and the HyperFlow memory guard.
-MINE_REV=065243fd7340f67223f7a5b909577d7277d4618b
-# Your version before the last update, to go back to: without the HyperFlow memory guard.
-PREVIOUS_REV=2805dc715d91b75ca295ae3076a98e397e79c786
+# Your version: reference videos, Pika H3 Flex, render times, camera controls, reference size, the @Name warning, the PRISM + HyperFlow finish, the HyperFlow memory guard, the block swap with a HyperFlow finish and its depth slider, and several takes of one clip in the queue.
+MINE_REV=e71488f9c7b966d8d72a4a21bf5e065151c5eab0
+# Your version before the last update, to go back to: the HyperFlow memory guard build, without the block swap finish or the take queue.
+PREVIOUS_REV=065243fd7340f67223f7a5b909577d7277d4618b
 MINE_URL=${H3_MINE_URL:-https://github.com/TheEnlightened1/comfyui-h3-editor.git}
 
 # The original H3 Editor 0.18.1.
