@@ -41,8 +41,8 @@ On an instance already set up, switching only swaps the editor and restarts Comf
 | Item | Detail |
 |---|---|
 | ComfyUI | v0.44.0. The instance's PyTorch and NumPy builds are kept |
-| H3 Editor, this fork | `970da4b`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning, the PRISM + HyperFlow finish, the HyperFlow memory guard, the block swap with a HyperFlow finish and its overlay depth slider, several takes of one clip in the queue with seed modes, a 48 fps copy at export (RIFE 4.26), the run-time LoRA update in row chunks (fixes a CUDA out-of-memory error on long renders with many references) |
-| H3 Editor, this fork, previous | `e9db45b`: the same without the chunked LoRA update |
+| H3 Editor, this fork | `82b11e8`: independent reference videos, Pika H3 Flex, render time on takes, camera moves and camera check, reference size, the @Name warning, the PRISM + HyperFlow finish, the HyperFlow memory guard, the block swap with a HyperFlow finish and its overlay depth slider, several takes of one clip in the queue with seed modes, a 48 fps copy at export (RIFE 4.26), the run-time LoRA update in row chunks and its SwiGLU input made in place (fix CUDA out-of-memory errors on long renders with many references) |
+| H3 Editor, this fork, previous | `970da4b`: the same without the in-place SwiGLU |
 | H3 Editor, original | `171ded8` (0.18.1), by [igorls](https://github.com/igorls/comfyui-h3-editor), GPL-3.0 |
 | Diffusion models | MiniMax H3 Ref2VA pruned INT8; HyperFlow H3 Flash Ref2VA INT8 ConvRot (in `diffusion_models/hyperflow`) |
 | Text encoder and VAEs | Qwen3-VL 32B NVFP4; H3 video and audio VAEs |
