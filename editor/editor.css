@@ -517,6 +517,10 @@ details.section > summary:has(.filled)::after { margin-left: 4px; }
 .inspector-foot { position: sticky; bottom: 0; margin-top: auto; padding: 10px 16px 12px; background: var(--panel); border-top: 1px solid var(--line); }
 .inspector-foot .actions { margin: 0; flex-wrap: wrap; }
 .foot-status { margin: 0 0 8px; color: var(--live); font-variant-numeric: tabular-nums; }
+.take-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin-top: 8px; color: var(--muted); font-size: 12px; }
+.take-count { display: flex; align-items: center; gap: 6px; }
+.take-count select { height: 26px; padding: 2px 24px 2px 7px; }
+.take-controls .check { margin: 0; gap: 6px; }
 
 .mod-mark {
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;

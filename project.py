@@ -3727,8 +3727,15 @@ HANDOVER = 9
 MERGE_FRAMES = 63
 CLIP_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "seconds", "cast", "seed",
                "first", "last", "language", "track", "bin", "profile", "loras", "style_markers", "mid_guides", "sprite", "motion",
-               "ref_videos", "ref_image_size")
-TEXT_FIELDS = ("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
+               "ref_videos", "ref_image_size", "seed_mode")
+# Several takes of one clip can wait in the queue together. A clip whose seed_mode is "increment" moves its seed on
+# by SEED_STEP at each render. Not by 1: a long take's windows draw noise from seed + 0, 1, 2 ..., so seeds 1 apart
+# would give two takes the same noise in different windows. Without seed_mode, seed is as it was: a number repeats
+# a result, null gives a new one at each render.
+SEED_MODES = ("increment",)
+SEED_STEP = 1000
+RENDER_COUNT_MAX = 20
+TEXT_FIELDS =("name", "action", "camera", "speaker", "dialogue", "sound", "music", "language")
 PROJECT_FIELDS = ("style", "format", "language", "profile", "loras", "patches", "hybrid", "realism", "checkpoints", "text_encoder", "text_projection", "text_conditioner",
                   "vae", "audio_vae", "sizes", "ref_image_size")
 # The model files set_project names, and their keys in the project's models. A projection only
@@ -4025,6 +4032,11 @@ def clean_clip_fields(fields):
         out["seconds"] = seconds
     if "seed" in out:
         out["seed"] = None if out["seed"] in (None, "") else int(out["seed"])
+    if "seed_mode" in out:
+        if out["seed_mode"] in (None, ""):
+            out["seed_mode"] = None
+        elif out["seed_mode"] not in SEED_MODES:
+            raise ValueError("seed_mode must be %s or null" % " or ".join(SEED_MODES))
     if "cast" in out:
         if not isinstance(out["cast"], list) or not all(isinstance(c, str) for c in out["cast"]):
             raise ValueError("cast is a list of cast ids")
@@ -4306,7 +4318,8 @@ def update_clip(project, clip_id, fields):
     if "mid_guides" in fields or (("seconds" in fields or "sprite" in fields) and clip.get("mid_guides")):
         fields["mid_guides"] = clean_mid_guides(dict(clip, **fields))
     for key, value in fields.items():
-        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion", "ref_videos", "ref_image_size"):
+        if value is None and key in ("first", "last", "track", "bin", "profile", "loras", "sprite", "motion", "ref_videos", "ref_image_size",
+                                     "seed_mode"):
             clip.pop(key, None)
         else:
             clip[key] = value
@@ -5803,12 +5816,16 @@ def _plan_partial_finish(project, folder, clip, base_draft, composite_source, ex
 
 
 def plan_render(project, folder, clip_id, quality, seed=None, available=None, detail=None, upscaler=None,
-                patches=None, edit=None, part=None, has_latents=None, detect_style=None, check_cache=None):
+                patches=None, edit=None, part=None, has_latents=None, detect_style=None, check_cache=None,
+                again=False, keep_active=False):
     """The graph for a new take, and the job that will turn its file into a take. detail and upscaler are for an upscale only.
 
     patches is the installed patch nodes by id, as project_patches takes them.
     part is an optional {in, out} frame range for finishing only part of a draft.
     has_latents is an optional callable(take) -> bool used to detect missing draft latents and fall back.
+    again queues a draft or final of a clip that is already rendering, as one more take; without it that is refused.
+    A finish, an edit by prompt or an upscale stays one at a time. keep_active leaves the clip's active take as it
+    is when this take arrives (the clip's first take still becomes active).
     """
     if part is not None and quality != FINISH_QUALITY:
         raise ValueError("part is only supported when finishing a draft")
@@ -5890,9 +5907,11 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
             raise ValueError("Choose a Sprite Draft take to finish with sprite settings")
     if clip.get("kind") == "footage":
         raise ValueError("%s is imported footage. Extend or bridge it to generate from it" % clip["name"])
-    if any(j["clip"] == clip_id for j in project.get("pending", [])):
+    if any(j["clip"] == clip_id for j in project.get("pending", [])) and not (again and finish is None and edit is None):
         raise ValueError("%s is already rendering" % clip["name"])
     refresh_link(project, clip)
+    # The clip's own seed, not one given for this render or a finished draft's: an "increment" clip moves it on.
+    clip_seed = seed in (None, "") and finish is None and edit is None
     if seed in (None, ""):
         seed = clip.get("seed")
     if seed in (None, ""):
@@ -5900,6 +5919,8 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
     take = new_id("t")
     graph = render_graph(project, folder, clip, take, quality, int(seed), available, patches, finish, edit,
                          check_cache=check_cache)
+    if clip_seed and original.get("seed_mode") == "increment":
+        original["seed"] = (int(seed) + SEED_STEP) % 2 ** 31
     saved = saved_fields(clip)
     if original.get("motion"):
         saved["motion"] = copy.deepcopy(original["motion"])
@@ -5931,6 +5952,8 @@ def plan_render(project, folder, clip_id, quality, seed=None, available=None, de
         job["track"] = dict(clip["track"], seconds=track_frames / float(FPS))
     if motion_audio:
         job["motion_audio"] = motion_audio
+    if keep_active:
+        job["keep_active"] = True
     if edit:
         job["edit"] = edit
         if not ("36" in graph and edit["in"] == 0 and edit["out"] == source["frames"]):
@@ -5985,7 +6008,47 @@ def finish_render(project, job_id, file, info):
             clip.setdefault("takes", []).append(take)
             clip.pop("error", None)
             return clip
+    if job.get("keep_active"):
+        # One of several takes queued together: it joins the takes and the clip keeps the one it shows, unless it has
+        # none yet or is waiting for a replacement, when the take is accepted as any other.
+        clip = find_clip(project, job["clip"])
+        shown = active_take(clip)
+        if shown is not None and not clip.get("awaiting_replacement"):
+            clip["active"] = shown["id"]          # pinned: with none set, the last take would count as shown
+            clip.setdefault("takes", []).append(take)
+            clip.pop("error", None)
+            return clip
     return accept_take(project, job["clip"], take)
+
+
+def render_count(value):
+    """How many takes of one clip a render request queues: 1 unless it says, up to RENDER_COUNT_MAX."""
+    if value in (None, ""):
+        return 1
+    if isinstance(value, bool) or not isinstance(value, int) or not 1 <= value <= RENDER_COUNT_MAX:
+        raise ValueError("count must be a whole number from 1 to %s" % RENDER_COUNT_MAX)
+    return value
+
+
+def check_repeat(project, clip_id, count, again):
+    """Refuse takes that would all come out the same: several, or one more while one waits, on a fixed seed."""
+    clip = find_clip(project, clip_id)
+    waiting = any(j["clip"] == clip_id for j in project.get("pending", []))
+    if (count > 1 or (again and waiting)) and clip.get("seed") not in (None, "") and clip.get("seed_mode") != "increment":
+        raise ValueError("%s has a fixed seed, so every take would be the same. Clear the seed, or set it to move on "
+                         "at each render, to queue several" % clip["name"])
+
+
+def busy_sources(project, clip):
+    """The names of the clips a linked clip renders from that have renders waiting or running."""
+    names = []
+    for key in ("a", "b"):
+        side = (clip.get("link") or {}).get(key)
+        item = next((i for i in project.get("timeline", []) if side and i["id"] == side.get("item")), None)
+        source = next((c for c in project.get("clips", []) if item and c["id"] == item["clip"]), None)
+        if source and source["name"] not in names and any(j["clip"] == source["id"] for j in project.get("pending", [])):
+            names.append(source["name"])
+    return names
 
 
 def fail_render(project, job_id, message=None):

@@ -150,9 +150,24 @@ function activeTake(clip) {
   return takes.find((t) => t.id === clip.active) || takes[takes.length - 1] || null;
 }
 
+// A clip can have several takes queued. Its job is the one rendering, or else the first waiting.
 function jobFor(clipId) {
-  for (const job of state.jobs.values()) if (job.clip === clipId) return job;
-  return null;
+  let first = null;
+  for (const job of state.jobs.values()) {
+    if (job.clip !== clipId) continue;
+    if (state.running === job) return job;
+    first ||= job;
+  }
+  return first;
+}
+
+function jobsFor(clipId) {
+  return [...state.jobs.values()].filter((job) => job.clip === clipId);
+}
+
+// " · 2 more queued" after a clip's status, when more than one of its takes is waiting or rendering.
+function queuedNote(count) {
+  return count > 1 ? " · " + (count - 1) + " more queued" : "";
 }
 
 function timecode(frames) {
@@ -3332,8 +3347,9 @@ function selectClip(clipId, itemId = null) {
 function clipStatus(clip) {
   const job = jobFor(clip.id);
   if (job) {
-    if (state.running !== job) return { kind: "live", text: "Queued" };
-    return { kind: "live", text: job.max ? "Rendering " + Math.round((job.progress || 0) * 100) + "%" : "Rendering" };
+    const more = queuedNote(jobsFor(clip.id).length);
+    if (state.running !== job) return { kind: "live", text: "Queued" + more };
+    return { kind: "live", text: (job.max ? "Rendering " + Math.round((job.progress || 0) * 100) + "%" : "Rendering") + more };
   }
   if (clip.error) return { kind: "danger", text: "Render failed" };
   if (!clip.takes.length) return { kind: "muted", text: "Not rendered" };
@@ -6592,9 +6608,20 @@ function drawInspector() {
       [...clipModel(clip), ...loras], "model"));
   }
 
-  const seed = field("Seed", clip.seed ?? "", (v) => {
+  const seedField = field("Seed", clip.seed ?? "", (v) => {
     clip.seed = v.trim() === "" ? null : Number(v);
   }, { type: "number", placeholder: "A new one each render" });
+  // New seed, the same one, or the next one at each render (the server moves it on).
+  const seedMode = choice("Each render", [["new", "New seed"], ["fixed", "Same seed"], ["next", "Next seed"]], seedModeOf(clip),
+    (mode) => {
+      const next = seedModeFields(clip, mode, activeTake(clip), () => Math.floor(Math.random() * 2 ** 31));
+      clip.seed = next.seed;
+      if (next.seed_mode) clip.seed_mode = next.seed_mode;
+      else delete clip.seed_mode;
+    });
+  const seed = document.createElement("div");
+  seed.className = "pair seed-pair";
+  seed.append(seedField, seedMode);
   if (state.tab !== "takes") {
     // Only the Takes tab lists them.
   } else if (clip.takes.length) {
@@ -6621,14 +6648,33 @@ function drawInspector() {
     cancel.textContent = "Cancel render";
     cancel.addEventListener("click", () => cancelJob(job));
     actions.append(cancel);
+    const waiting = jobsFor(clip.id).length;
+    if (waiting > 1) {
+      const all = document.createElement("button");
+      all.className = "quiet";
+      all.textContent = "Cancel all " + waiting;
+      all.title = "Cancel every take of this clip that is waiting or rendering";
+      all.addEventListener("click", () => cancelAllFor(clip));
+      actions.append(all);
+    }
+    // While it renders, more takes can be queued behind it.
+    const count = takePrefs().count;
+    for (const quality of ["draft", "final"]) {
+      const more = document.createElement("button");
+      more.className = "quiet";
+      more.textContent = takeLabel(quality, true, count);
+      more.addEventListener("click", () => queueTakes(clip, quality));
+      actions.append(more);
+    }
     foot.append(progress);
   } else {
     const primaryQuality = clip.takes.length ? "final" : "draft";
-    for (const [quality, label] of [["draft", "Render draft"], ["final", "Render final"]]) {
+    const count = takePrefs().count;
+    for (const quality of ["draft", "final"]) {
       const button = document.createElement("button");
       button.className = quality === primaryQuality ? "primary" : "quiet";
-      button.textContent = label;
-      button.addEventListener("click", () => renderClip(clip, quality));
+      button.textContent = takeLabel(quality, false, count);
+      button.addEventListener("click", () => queueTakes(clip, quality));
       actions.append(button);
     }
     if (!finishOff(clip, placed)) {
@@ -6647,6 +6693,7 @@ function drawInspector() {
     upscale = upscaleControls(clip);
   }
   foot.append(actions);
+  foot.append(takeControls());
   if (upscale) foot.append(upscale);
   parts.push(foot);
   panel.replaceChildren(...parts);
@@ -13483,8 +13530,7 @@ function itemActions(item) {
   const footageFinish = clip.kind === "footage" && shown && (shown.quality === "draft" || shown.final_ranges?.length)
     ? [finishRow] : [];
   const render = clip.kind === "footage" ? [] : [
-    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? clip.name + " is rendering" : "" }),
-    act("Render final", () => renderClip(clip, "final"), { off: busy ? clip.name + " is rendering" : "" }),
+    ...takeActs(clip),
     finishRow,
     "-",
     act(String(clip.action || "").trim() ? "Rewrite with a language model" : "Write with a language model", () => openRewrite(clip)),
@@ -13511,8 +13557,7 @@ function clipActions(clip) {
   const footageFinish = clip.kind === "footage" && shown && (shown.quality === "draft" || shown.final_ranges?.length)
     ? [finishRow] : [];
   const render = clip.kind === "footage" ? [] : [
-    act("Render draft", () => renderClip(clip, "draft"), { off: busy ? clip.name + " is rendering" : "" }),
-    act("Render final", () => renderClip(clip, "final"), { off: busy ? clip.name + " is rendering" : "" }),
+    ...takeActs(clip),
     finishRow,
     "-",
     act(String(clip.action || "").trim() ? "Rewrite with a language model" : "Write with a language model", () => openRewrite(clip)),
@@ -14612,9 +14657,11 @@ function finishDraft(clip, item) {
   return renderClip(clip, "finish", undefined, undefined, undefined, undefined, part);
 }
 
-async function renderClip(clip, quality, detail, upscaler, edit, seed, part) {
+// opts: { again, count, keep_active } queue one more take of a clip that is rendering, several takes, and takes that
+// arrive without replacing the one shown. See queueTakes.
+async function renderClip(clip, quality, detail, upscaler, edit, seed, part, opts = {}) {
   const folder = state.folder;
-  if (jobFor(clip.id)) return;
+  if (jobFor(clip.id) && !opts.again) return;
   const shown = activeTake(clip);
   if (!edit && quality !== "upscale" && !(quality === "finish" && (shown?.sprite || shown?.edit)) && !clip.motion && !clip.action.trim()) {
     selectClip(clip.id);
@@ -14630,14 +14677,19 @@ async function renderClip(clip, quality, detail, upscaler, edit, seed, part) {
     if (upscaler) body.upscaler = upscaler;
     if (edit) body.edit = edit;
     if (part) body.part = part;
+    if (opts.again) body.again = true;
+    if (opts.count > 1) body.count = opts.count;
+    if (opts.keep_active) body.keep_active = true;
     const result = await postJson("/project/" + folder + "/render", body);
     if (folder !== state.folder) return;
-    state.jobs.set(result.job.id, { ...result.job, step: 0, max: 0, progress: 0 });
+    for (const job of result.jobs || [result.job]) state.jobs.set(job.id, { ...job, step: 0, max: 0, progress: 0 });
     if (!unsaved()) adopt(result.project);
     updateQueue(true);
     renderAll();
     if (result.job?.finish_fallback) toast(result.job.finish_fallback);
     else if (result.job?.part) toast("Finishing " + timecode(result.job.part.in) + " – " + timecode(result.job.part.out - 1) + " from draft latents.");
+    if (result.problem) toast(result.problem, true);
+    if (result.warning) toast(result.warning, true);
     return true;
   } catch (error) {
     if (edit) throw error;
@@ -14661,6 +14713,134 @@ async function cancelJob(job) {
   } catch (error) {
     toast(error.message, true);
   }
+}
+
+/* Several takes of one clip. The render buttons queue Takes per render takes (kept in this browser), each from its
+   own seed, and Keep the take shown lets them arrive without replacing the take the clip shows. While a clip renders
+   its buttons queue more. A fixed seed would make every take the same, so it is refused for more than one. */
+
+const TAKE_COUNTS = [1, 2, 3, 4, 5, 6, 8, 10, 15, 20];
+const takePrefsHeld = { count: 1, keep: false };   // without storage, the choice lasts for this visit
+
+function takeCountOf(value) {
+  const n = Math.round(Number(value));
+  return Number.isFinite(n) && n >= 1 ? Math.min(TAKE_COUNTS.at(-1), n) : 1;
+}
+
+function takePrefs() {
+  try {
+    const count = localStorage.getItem("h3.takeCount");
+    const keep = localStorage.getItem("h3.keepShown");
+    if (count !== null) takePrefsHeld.count = takeCountOf(count);
+    if (keep !== null) takePrefsHeld.keep = keep === "1";
+  } catch (_) {
+    // No storage: the values held for this visit stand.
+  }
+  return { ...takePrefsHeld };
+}
+
+function setTakePrefs(next) {
+  if ("count" in next) takePrefsHeld.count = takeCountOf(next.count);
+  if ("keep" in next) takePrefsHeld.keep = Boolean(next.keep);
+  try {
+    localStorage.setItem("h3.takeCount", String(takePrefsHeld.count));
+    localStorage.setItem("h3.keepShown", takePrefsHeld.keep ? "1" : "0");
+  } catch (_) {
+    // Kept for this visit only.
+  }
+}
+
+function takeLabel(quality, busy, count) {
+  const word = quality === "draft" ? "draft" : "final";
+  if (count > 1) return (busy ? "Queue " : "Render ") + count + " " + word + "s";
+  return busy ? "Queue another " + word : "Render " + word;
+}
+
+function fixedSeed(clip) {
+  return clip.seed !== null && clip.seed !== undefined && clip.seed !== "" && clip.seed_mode !== "increment";
+}
+
+// The clip's seed fields for a choice of "new" (a new seed each render), "fixed" (the same one) or "next" (moved on
+// at each render, by the server, SEED_STEP at a time). take is the take shown, rand gives a new seed.
+const SEED_STEP = 1000;
+function seedModeFields(clip, mode, take, rand) {
+  const has = (v) => v !== null && v !== undefined && v !== "";
+  if (mode === "new") return { seed: null, seed_mode: null };
+  if (mode === "fixed") return { seed: has(clip.seed) ? clip.seed : has(take?.seed) ? take.seed : rand(), seed_mode: null };
+  // Moving on from the take shown, not repeating it.
+  const start = has(clip.seed) ? clip.seed : has(take?.seed) ? (Number(take.seed) + SEED_STEP) % 2 ** 31 : rand();
+  return { seed: start, seed_mode: "increment" };
+}
+
+function seedModeOf(clip) {
+  return clip.seed_mode === "increment" ? "next" : fixedSeed(clip) ? "fixed" : "new";
+}
+
+async function queueTakes(clip, quality) {
+  const { count, keep } = takePrefs();
+  const again = Boolean(jobFor(clip.id));
+  if ((count > 1 || again) && fixedSeed(clip)) {
+    toast(clip.name + " has a fixed seed, so every take would be the same. Choose New seed or Next seed under Takes to queue several.", true);
+    return;
+  }
+  return renderClip(clip, quality, undefined, undefined, undefined, undefined, undefined, { again, count, keep_active: keep });
+}
+
+async function cancelAllFor(clip) {
+  const folder = state.folder;
+  try {
+    await flush();
+    if (folder !== state.folder) return;
+    const result = await postJson("/project/" + folder + "/cancel", { clip: clip.id, every: true, client_id: clientId });
+    if (folder !== state.folder) return;
+    for (const id of result.cancelled || []) {
+      const job = state.jobs.get(id);
+      if (job) job.reported = true;
+      state.jobs.delete(id);
+    }
+    if (!unsaved()) adopt(result.project);
+    updateQueue();
+    renderAll();
+    const n = (result.cancelled || []).length;
+    toast(n + (n === 1 ? " render" : " renders") + " of " + clip.name + " cancelled.");
+  } catch (error) {
+    toast(error.message, true);
+  }
+}
+
+// Takes per render, and whether they leave the take shown: under a clip's render buttons.
+function takeControls() {
+  const prefs = takePrefs();
+  const row = document.createElement("div");
+  row.className = "take-controls";
+  const countLabel = document.createElement("label");
+  countLabel.className = "take-count";
+  const countSelect = document.createElement("select");
+  countSelect.setAttribute("aria-label", "Takes per render");
+  countSelect.dataset.key = "Takes per render";
+  for (const n of TAKE_COUNTS) countSelect.append(new Option(n === 1 ? "1 take" : n + " takes", String(n)));
+  countSelect.value = String(prefs.count);
+  countSelect.addEventListener("change", () => { setTakePrefs({ count: countSelect.value }); renderInspector(); });
+  countLabel.append("Per render", countSelect);
+  const keepLabel = document.createElement("label");
+  keepLabel.className = "check take-keep";
+  const keepBox = document.createElement("input");
+  keepBox.type = "checkbox";
+  keepBox.checked = prefs.keep;
+  keepBox.addEventListener("change", () => setTakePrefs({ keep: keepBox.checked }));
+  keepLabel.title = "New takes join the list under Takes, and the clip keeps showing the take it shows now.";
+  keepLabel.append(keepBox, "Keep the take shown");
+  row.append(countLabel, keepLabel);
+  return row;
+}
+
+// The render rows of a clip's menus: Render, or Queue more while it renders, and Cancel all when several wait.
+function takeActs(clip) {
+  const count = takePrefs().count;
+  const jobs = jobsFor(clip.id).length;
+  const rows = ["draft", "final"].map((quality) => act(takeLabel(quality, jobs > 0, count), () => queueTakes(clip, quality)));
+  if (jobs > 1) rows.push(act("Cancel all " + jobs + " renders of this clip", () => cancelAllFor(clip), { danger: true }));
+  return rows;
 }
 
 // The jobs shown are the project's own record of what is rendering, wherever it was started.

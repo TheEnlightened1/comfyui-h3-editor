@@ -3228,12 +3228,15 @@ def check_reference_videos(graph):
 
 
 async def start_render(data, folder, clip_id, quality, seed=None, client_id=None, detail=None, upscaler=None,
-                       patches=None, edit=None, part=None):
-    """Queue one render. patches is the installed patch nodes, for a batch that has read them already."""
+                       patches=None, edit=None, part=None, again=False, keep_active=False):
+    """Queue one render. patches is the installed patch nodes, for a batch that has read them already.
+
+    again and keep_active are plan_render's: one more take of a clip that is rendering, and leave its active take.
+    """
     job, graph = store.plan_render(data, folder, clip_id, quality or "draft", seed, available_models(), detail, upscaler,
                                    installed_patches() if patches is None else patches, edit, part=part,
                                    has_latents=take_has_latents, detect_style=detect_motion_style,
-                                   check_cache=check_motion_cache)
+                                   check_cache=check_motion_cache, again=again, keep_active=keep_active)
     check_reference_videos(graph)
     job["id"] = await queue_prompt(graph, client_id)
     store.add_pending(data, job)
@@ -3249,11 +3252,15 @@ async def stop_render(data, job):
     store.pop_pending(data, job["id"])
 
 
-async def stop_renders(data, quality=None):
-    """Delete this project's selected queued jobs together before interrupting a selected running job."""
+async def stop_renders(data, quality=None, clip=None):
+    """Delete this project's selected queued jobs together before interrupting a selected running job.
+
+    clip, when given, selects only that clip's jobs: every take of it that is waiting or running.
+    """
     if quality not in (None, "draft", "final"):
         raise ValueError("quality must be draft or final")
-    jobs = [job for job in data.get("pending", []) if quality is None or job.get("quality") == quality]
+    jobs = [job for job in data.get("pending", []) if (quality is None or job.get("quality") == quality)
+            and (clip is None or job.get("clip") == clip)]
     ids = [job["id"] for job in jobs]
     if not ids:
         return []
@@ -3280,20 +3287,43 @@ def find_job(data, body):
 
 
 async def render(request):
+    """Queue a render. Optional: count (several takes of the clip, each its own job, from its own seed), again (one
+    more take of a clip that is rendering) and keep_active (the takes arrive without replacing the one shown)."""
     folder = store.slug(request.match_info["name"])
     body = await request.json()
     async with lock(folder):
         data = read_project(folder)
+        jobs = []
         try:
-            job = await start_render(data, folder, body.get("clip"), body.get("quality"), body.get("seed"),
-                                     body.get("client_id"), body.get("detail"), body.get("upscaler"),
-                                     edit=body.get("edit"), part=body.get("part"))
-        except (ValueError, KeyError) as error:
-            return refused(plain(error))
-        except Refused as error:
-            return refused(plain(error), 502)
+            count = store.render_count(body.get("count"))
+            again = body.get("again") is True
+            if count > 1 or again:
+                if body.get("seed") not in (None, ""):
+                    raise ValueError("a seed gives one take. Leave it out to queue several")
+                store.check_repeat(data, body.get("clip"), count, again)
+            for n in range(count):
+                jobs.append(await start_render(data, folder, body.get("clip"), body.get("quality"), body.get("seed"),
+                                               body.get("client_id"), body.get("detail"), body.get("upscaler"),
+                                               edit=body.get("edit"), part=body.get("part"),
+                                               again=again or n > 0, keep_active=body.get("keep_active") is True))
+        except (ValueError, KeyError, Refused) as error:
+            if not jobs:
+                return refused(plain(error), 502 if isinstance(error, Refused) else 400)
+            # Some takes are in ComfyUI's queue already: they are kept, and the rest is said.
+            problem = "%s of %s takes queued. %s" % (len(jobs), count, plain(error))
+        else:
+            problem = None
         commit(folder, data, "render", body.get("client_id"))
-    return web.json_response({"job": job, "revision": data["revision"], "project": data})
+    answer = {"job": jobs[0], "revision": data["revision"], "project": data}
+    if count > 1:
+        answer["jobs"] = jobs
+    if problem:
+        answer["problem"] = problem
+    busy = store.busy_sources(data, store.find_clip(data, jobs[0]["clip"]))
+    if busy:
+        answer["warning"] = ("%s still %s renders waiting. This clip carries on from the take shown now, not from "
+                             "those." % (" and ".join(busy), "has" if len(busy) == 1 else "have"))
+    return web.json_response(answer)
 
 
 async def cancel(request):
@@ -3306,6 +3336,15 @@ async def cancel(request):
                 cancelled = await stop_renders(data, body.get("quality"))
                 if cancelled:
                     commit(folder, data, "render", body.get("client_id"))
+                return web.json_response({"cancelled": cancelled, "revision": data["revision"], "project": data})
+            if body.get("every") is True:
+                # Every take of one clip that is waiting or running.
+                if not body.get("clip"):
+                    raise ValueError("say which clip's renders to cancel")
+                cancelled = await stop_renders(data, clip=body["clip"])
+                if not cancelled:
+                    raise KeyError("nothing is rendering for %s" % body["clip"])
+                commit(folder, data, "render", body.get("client_id"))
                 return web.json_response({"cancelled": cancelled, "revision": data["revision"], "project": data})
             job = find_job(data, body)
         except KeyError as error:
