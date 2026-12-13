@@ -114,6 +114,7 @@ the end) and `place` (default true). Returns `{"clip", "item"}`.
 | `seconds` | 0.5 to 60. Snapped to a length H3 can render, see below |
 | `cast` | Ids of the pictured cast members in this shot |
 | `seed` | A whole number repeats a result; `null` gives a new one at each render |
+| `seed_mode` | `"increment"`: each render uses `seed` and then moves it on by 1000 (a new one first, when `seed` is `null`). `null` or absent: `seed` as above. A seed given for one render, and a finish, leave it alone |
 | `first`, `last` | Picture assets the shot starts or ends on exactly. `null` removes one |
 | `mid_guides` | Experimental interior guides for a generated shot. Array of `{"frame":34,"file":"pose.png","subfolder":"h3take_projects/film/assets"}`. Set `[]` to clear. |
 | `ref_image_size` | How H3 Take sizes this clip's reference pictures: `match` (each shrunk to the render's size) or `max` (up to 2048 pixels on the short side, slower). `null` follows the project's. |
@@ -569,7 +570,16 @@ rendering. Renders run after the edits in the same batch. `cancel`: `clip` or `j
 
 `POST /project/<name>/cancel` also accepts `{"all": true}` and optional `quality: "final"` or `"draft"`.
 It deletes matching queued jobs before interrupting a matching running job and returns `cancelled` as a list.
-Other projects' jobs are untouched.
+Other projects' jobs are untouched. `{"clip", "every": true}` does the same for every take of one clip.
+
+**Several takes of one clip** (`POST /project/<name>/render` only, draft or final). `count` (1 to 20) queues that
+many takes, each its own job and seed; the answer adds `jobs`, all of them, beside `job`, the first. `again: true`
+queues one more take of a clip that is already rendering; without it that is refused, as before. Both are refused
+with a `seed` in the request, and on a clip with a fixed `seed` and no `seed_mode`, whose takes would all be the
+same. `keep_active: true` lets the takes arrive without replacing the clip's active take (its first take still
+becomes active). A finish, an edit by prompt and an upscale stay one at a time. When ComfyUI refuses one partway,
+the takes already queued stay and `problem` says how many. A linked clip queued while a clip it renders from has
+renders waiting gets a `warning`: it carries on from the take shown now.
 
 To enlarge the active final (or imported footage) with experimental VOSR2, use
 `{"op":"render","clip":"<id>","quality":"upscale","upscaler":"vosr2"}`.
