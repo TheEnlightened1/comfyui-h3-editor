@@ -1728,6 +1728,7 @@ input[type="range"]:active::-webkit-slider-thumb { background: var(--tungsten); 
 .hybrid-body > *, .hybrid-body .field, .hybrid-body .choice, .hybrid-body select, .hybrid-body input { min-width: 0; max-width: 100%; }
 .hybrid-body .field, .hybrid-body .choice { margin-bottom: 0; }
 .hybrid-body .choice { gap: 5px; }
+.hybrid-depth input[type="range"] { padding: 0; background: none; border: 0; accent-color: var(--tungsten); cursor: pointer; }
 .hybrid-body .choice select { height: 31px; padding: 5px 28px 5px 9px; text-overflow: ellipsis; }
 .hybrid-body .field input { height: 31px; padding: 5px 9px; }
 .hybrid-group { display: grid; gap: 6px; min-width: 0; }

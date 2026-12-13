@@ -2582,7 +2582,10 @@ def render_graph(project, folder, clip, take, quality, seed, available=None, pat
                   or profile.get("refine_sigmas") or profile["refine_from"])
         )
         add_refine(graph, refine_size(project) if enlarged else (width, height), tail, models["latent_upscaler"])
-        if not (active_motion or config or edit or (isinstance(hyb, dict) and hyb.get("on") is True)):
+        # A block swap keeps it when it takes references (ref2va), as HyperFlow does: the swap draws the first pass,
+        # HyperFlow the refine. A swap set to fl2va keeps its refine on the swapped model.
+        swap_fl2va = isinstance(hyb, dict) and hyb.get("on") is True and graph["10"]["inputs"]["checkpoint"] != "ref2va"
+        if not (active_motion or config or edit or swap_fl2va):
             # A profile that names another one's model for the refine pass gets its second pass drawn on it.
             other = refine_model(project, profile, available)
             if other:

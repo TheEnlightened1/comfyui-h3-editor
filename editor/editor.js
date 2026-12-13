@@ -5431,6 +5431,21 @@ function formatBlockSet(set) {
   return ranges.join(", ");
 }
 
+// The overlay's depth: how many of the last blocks it gives, as one run that ends on the last block ("45-49" is 5).
+// Any other pick of blocks has no depth (null): the slider then shows none, and moving it replaces the pick.
+const HYBRID_DEPTH_MAX = 20;
+function hybridDepth(spec, total = 50) {
+  const set = parseBlockSpec(spec, total);
+  if (!set.size || !set.has(total - 1)) return null;
+  for (let i = total - set.size; i < total; i++) if (!set.has(i)) return null;
+  return set.size;
+}
+
+function depthBlocks(depth, total = 50) {
+  const n = Math.max(1, Math.min(HYBRID_DEPTH_MAX, total, Math.round(Number(depth) || 1)));
+  return n === 1 ? String(total - 1) : `${total - n}-${total - 1}`;
+}
+
 function hybridSection() {
   const safetensors = (state.checkpoints || []).filter((f) => String(f).toLowerCase().endsWith(".safetensors"));
   const h3Models = safetensors.filter((f) => /h3|fl2v|ref2v/i.test(f) && !/hyperflow/i.test(f));
@@ -5545,6 +5560,32 @@ function hybridSection() {
   }
   recipeWrap.append(recipeLabel, recipeGrid);
   body.append(recipeWrap);
+
+  // Overlay depth: the last N blocks from the overlay, in one move. The scope stays as it is.
+  const depth = hybridDepth(hyb.blocks);
+  const depthWrap = document.createElement("label");
+  depthWrap.className = "field hybrid-depth";
+  const depthLabel = document.createElement("span");
+  const depthText = (n) => n === null
+    ? "Overlay depth: your own pick of blocks"
+    : `Overlay depth: last ${n} block${n === 1 ? "" : "s"} (${depthBlocks(n)})`;
+  depthLabel.textContent = depthText(depth);
+  const depthInput = document.createElement("input");
+  depthInput.type = "range";
+  depthInput.min = "1";
+  depthInput.max = String(HYBRID_DEPTH_MAX);
+  depthInput.step = "1";
+  depthInput.value = String(depth ?? 5);
+  depthInput.dataset.key = "Overlay depth";
+  depthInput.setAttribute("aria-label", "Overlay depth, in blocks from the end");
+  depthInput.title = "More blocks from the overlay (ref2va) hold identity more; fewer keep more of the base model's look.";
+  depthInput.addEventListener("input", () => { depthLabel.textContent = depthText(Number(depthInput.value)); });
+  depthInput.addEventListener("change", () => {
+    const next = depthBlocks(depthInput.value);
+    if (next !== canonicalBlocks) commit({ blocks: next });
+  });
+  depthWrap.append(depthLabel, depthInput);
+  body.append(depthWrap);
 
   // Visual 50-block interactive map (click or drag to paint blocks 0-49)
   const mapWrap = document.createElement("div");
@@ -5729,7 +5770,8 @@ function hybridSection() {
 
   const hint = document.createElement("p");
   hint.className = "hint hybrid-hint";
-  hint.textContent = "Overlays selected block tensor families from the overlay file onto the base on load, keeping quantization scales intact. No merged file is written to disk.";
+  hint.textContent = "Overlays selected block tensor families from the overlay file onto the base on load, keeping quantization scales intact. No merged file is written to disk."
+    + " On the PRISM + HyperFlow finish profile, with ref2va conditioning, the swap draws the first pass and HyperFlow the refine.";
   wrap.append(hint);
 
   const badge = hyb.on ? "on · " + hyb.blocks + " (" + hyb.scope + ")" : "";

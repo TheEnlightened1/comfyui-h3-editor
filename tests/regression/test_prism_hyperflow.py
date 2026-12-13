@@ -304,7 +304,8 @@ class FallbackTest(Base):
         self.assertNotIn("80", graph)
 
     def test_the_other_kinds_of_render_are_left_to_prism(self):
-        """Motion transfer, a sprite, an edit by prompt, the block swap and a Sharp final each have a refine of their own."""
+        """Motion transfer, a sprite, an edit by prompt, a block swap set to fl2va and a Sharp final each have a refine
+        of their own. (A block swap on ref2va finishes on HyperFlow: see SwapTest.)"""
         def motion(mode, style):
             def build(profile):
                 with deterministic_ids():
@@ -340,14 +341,16 @@ class FallbackTest(Base):
             with deterministic_ids():
                 project = S.new(profile)
                 project["hybrid"] = {"on": True, "base": "golden/singularity_v13_synthetic.safetensors",
-                                     "overlay": "golden/custom_synthetic.safetensors", "blocks": "45-49"}
+                                     "overlay": "golden/custom_synthetic.safetensors", "blocks": "45-49",
+                                     "checkpoint": "fl2va"}
                 made, _ = S.cast_clip(project)
                 return S.render(project, made["id"], "final")["graph"]
 
         for name, build in (("motion: replace, stylised", motion("replace", "preserve")),
                             ("motion: replace, photoreal", motion("replace", "photoreal")),
                             ("motion: re-scene, photoreal", motion("rescene", "photoreal")),
-                            ("a sprite draft finished", sprite), ("edit by prompt", edit), ("block swap", swap)):
+                            ("a sprite draft finished", sprite), ("edit by prompt", edit),
+                            ("block swap on fl2va", swap)):
             with self.subTest(name):
                 graph = build(PROFILE)
                 self.assertIn("80", graph)                  # a refine pass is there for the profile to move
@@ -391,6 +394,96 @@ class FallbackTest(Base):
         self.assertEqual(graph["1"]["inputs"]["unet_name"], "golden/custom_synthetic.safetensors")
         self.assertEqual(graph["300"]["inputs"]["unet_name"], HYPERFLOW)
         self.assertEqual(graph["88"]["inputs"]["model"], ["303", 0])
+
+
+OVERLAY = "golden/custom_synthetic.safetensors"
+SWAP = {"on": True, "base": PRISM, "overlay": OVERLAY, "blocks": "45-49", "scope": "all"}
+
+
+class SwapTest(Base):
+    """FEATURE-11: a block swap on ref2va draws the first pass, and HyperFlow the refine, as in the owner's ComfyUI
+    workflow (PRISM with blocks 45-49 from base Ref2VA, then a HyperFlow finish)."""
+
+    def swapped(self, profile=PROFILE, quality="final", swap=SWAP, available=S.AVAILABLE, finish=False):
+        with deterministic_ids():
+            project = S.new(profile)
+            project["hybrid"] = dict(swap)
+            made, _ = S.cast_clip(project)
+            if finish:
+                S.take(project, made["id"], "draft", available)
+                return S.render(project, made["id"], "finish", available, has_latents=lambda found: True)
+            return S.render(project, made["id"], quality, available)
+
+    def test_a_swapped_final_differs_from_prisms_swapped_final_only_by_the_refine_model(self):
+        self.assert_prism_with_a_hyperflow_refine(self.swapped()["graph"], self.swapped("prism")["graph"])
+
+    def test_the_first_pass_is_the_swap_and_the_refine_is_hyperflow(self):
+        graph = self.swapped()["graph"]
+        self.assertEqual(chain(graph, graph["13"]["inputs"]["model"]),
+                         ["9:H3LivePreview", "5:MiniMaxH3SigmaShift", "95:H3Lora", "1:H3HybridLoader"])
+        self.assertEqual(graph["1"]["inputs"], {"base_unet": PRISM, "overlay_unet": OVERLAY, "blocks": "45-49",
+                                                "scope": "all", "weight_dtype": "default"})
+        self.assertEqual(chain(graph, graph["88"]["inputs"]["model"]),
+                         ["303:H3LivePreview", "302:MiniMaxH3SigmaShift", "301:H3Lora", "300:H3HyperFlowLoader"])
+        self.assertEqual(graph["300"]["inputs"], {"unet_name": HYPERFLOW, "weights_in": "auto"})
+        self.assertEqual((graph["10"]["inputs"]["checkpoint"], graph["80"]["inputs"]["checkpoint"]), ("ref2va", "ref2va"))
+        self.assertTrue({"1", "300"} <= reached(graph))
+
+    def test_finishing_a_swapped_draft_loads_only_hyperflow(self):
+        graph = self.swapped(finish=True)["graph"]
+        self.assertEqual(graph["15"]["class_type"], "H3LoadTake")
+        self.assertNotIn("1", reached(graph))
+        self.assertEqual(loaders(graph), [HYPERFLOW])
+
+    def test_a_swapped_draft_is_prisms_swapped_draft(self):
+        graph = self.swapped(quality="draft")["graph"]
+        self.assertEqual(graph, self.swapped("prism", "draft")["graph"])
+        self.assertEqual(graph["1"]["class_type"], "H3HybridLoader")
+        for key in ADDED:
+            self.assertNotIn(key, graph)
+
+    def test_the_take_records_the_swap_and_the_refine_model(self):
+        models = self.swapped()["job"]["models"]
+        self.assertEqual(models["unet"], PRISM)
+        self.assertEqual(models["hybrid"], {"base": PRISM, "overlay": OVERLAY, "blocks": "45-49", "scope": "all",
+                                            "weight_dtype": "default"})
+        self.assertEqual(models["refine"]["unet"], HYPERFLOW)
+
+    def test_a_linked_swapped_final_finishes_on_hyperflow_too(self):
+        with deterministic_ids():
+            project = S.new(PROFILE)
+            project["hybrid"] = dict(SWAP)
+            first, item, _ = S.two_sources(project)
+            made, _ = P.add_linked(project, item["id"], "extend_after", action="@Ana carries on.")
+            P.update_clip(project, made["id"], {"cast": first["cast"]})
+            graph = S.render(project, made["id"], "final")["graph"]
+        self.assertEqual(graph["1"]["class_type"], "H3HybridLoader")
+        self.assertEqual(graph["88"]["inputs"]["model"], ["303", 0])
+        self.assertEqual(graph["300"]["inputs"]["unet_name"], HYPERFLOW)
+
+    def test_a_swap_on_fl2va_keeps_its_refine_on_the_swap(self):
+        swap = dict(SWAP, checkpoint="fl2va")
+        graph = self.swapped(swap=swap)["graph"]
+        self.assertEqual(graph, self.swapped("prism", swap=swap)["graph"])
+        self.assertEqual(graph["10"]["inputs"]["checkpoint"], "fl2va")
+        for key in ADDED:
+            self.assertNotIn(key, graph)
+
+    def test_without_hyperflow_installed_the_swap_refines_on_itself(self):
+        graph = self.swapped(available=S.NO_HYPERFLOW)["graph"]
+        self.assertEqual(graph, self.swapped("prism", available=S.NO_HYPERFLOW)["graph"])
+        self.assertEqual(graph["88"]["inputs"]["model"], ["9", 0])
+
+    def test_a_swap_switched_off_is_a_final_without_it(self):
+        self.assertEqual(self.swapped(swap=dict(SWAP, on=False))["graph"], self.final()["graph"])
+
+    def test_a_swap_on_every_other_profile_is_untouched(self):
+        """No other profile names a model for its refine, so a swap there refines on the swap, as before."""
+        for name in S.BASELINE_PROFILES + ("pika_flex",):
+            with self.subTest(profile=name):
+                graph = self.swapped(name)["graph"]
+                self.assertEqual(graph["1"]["class_type"], "H3HybridLoader")
+                self.assertFalse(any(key in graph for key in map(str, range(300, 330))))
 
 
 if __name__ == "__main__":
